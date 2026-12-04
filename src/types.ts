@@ -1,0 +1,36 @@
+export type ScreenId =
+  | "splash"
+  | "home"
+  | "lesson-map"
+  | "games-grid"
+  | "tap-object"
+  | "drag-habitat"
+  | "match-card"
+  | "odd-one-out"
+  | "count-fun"
+  | "space-pop"
+  | "coloring"
+  | "celebration"
+  | "parent-gate"
+  | "parent-corner";
+
+export type MiniGameId =
+  | "tap-object"
+  | "drag-habitat"
+  | "match-card"
+  | "odd-one-out"
+  | "count-fun"
+  | "space-pop"
+  | "coloring";
+
+export type CharacterId = "momo" | "koko" | "lulu" | "piko";
+
+export interface AppState {
+  stars: number;
+  unlockedLevel: number;
+  completedLevels: number[];
+  musicEnabled: boolean;
+  voiceEnabled: boolean;
+  lastGame: MiniGameId;
+  activeLevel: number | null;
+}

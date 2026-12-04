@@ -1,0 +1,279 @@
+import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArtItemId, ItemArt } from "../components/GameIllustrations";
+import { GamePromptBanner } from "../components/GamePromptBanner";
+import { GameTopBar } from "../components/GameTopBar";
+import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
+import { CheckIcon, StarIcon } from "../components/Icons";
+import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
+import { playBoing, playComboFanfare, speakId, speakRandomPraise, speakRandomRetry, unlockAudio } from "../utils/audio";
+import { impactLight, notifySuccess } from "../utils/haptics";
+
+interface OddOneOutGameProps {
+  stars: number;
+  onAddStars: (delta: number) => void;
+  onBack: () => void;
+  onOpenSettings: () => void;
+  onComplete: () => void;
+}
+
+interface OddRound {
+  options: ArtItemId[];
+  oddIndex: number;
+}
+
+const ODD_ROUNDS: OddRound[] = [
+  { options: ["piko-portrait", "piko-portrait", "koko-portrait", "piko-portrait"], oddIndex: 2 },
+  { options: ["apple", "banana", "apple", "apple"], oddIndex: 1 },
+  { options: ["star", "star", "star", "plane"], oddIndex: 3 },
+  { options: ["lulu-portrait", "momo-portrait", "momo-portrait", "momo-portrait"], oddIndex: 0 },
+  { options: ["icecream", "icecream", "ball", "icecream"], oddIndex: 2 },
+];
+
+export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
+  stars,
+  onAddStars,
+  onBack,
+  onOpenSettings,
+  onComplete,
+}) => {
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [solved, setSolved] = useState(false);
+  const [wrongIdx, setWrongIdx] = useState<number | null>(null);
+  const [burstKey, setBurstKey] = useState(0);
+  const showHint = useIdleHint(4800, !solved);
+
+  const current = ODD_ROUNDS[roundIdx];
+
+  useEffect(() => {
+    speakId("Cari satu gambar yang beda yuk!");
+  }, [roundIdx]);
+
+  const handlePick = (idx: number) => {
+    if (solved) return;
+    unlockAudio();
+
+    if (idx === current.oddIndex) {
+      setSolved(true);
+      setBurstKey((k) => k + 1);
+      playComboFanfare(roundIdx + 1);
+      void notifySuccess();
+      onAddStars(2);
+      speakRandomPraise();
+
+      window.setTimeout(() => {
+        if (roundIdx + 1 >= ODD_ROUNDS.length) {
+          onComplete();
+        } else {
+          setRoundIdx((r) => r + 1);
+          setSolved(false);
+        }
+      }, 1300);
+    } else {
+      playBoing();
+      void impactLight();
+      setWrongIdx(idx);
+      speakRandomRetry();
+      window.setTimeout(() => setWrongIdx(null), 420);
+    }
+  };
+
+  const hintX = current.oddIndex % 2 === 0 ? "27%" : "73%";
+  const hintY = current.oddIndex < 2 ? "47%" : "70%";
+  const progressPct = Math.round(((roundIdx + (solved ? 1 : 0.3)) / ODD_ROUNDS.length) * 100);
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        height: "100%",
+        background: "linear-gradient(180deg, #34D399 0%, #10B981 50%, #047857 100%)",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      }}
+    >
+      <ConfettiBurst triggerKey={burstKey} count={24} originY="50%" />
+      <FloatingStarPop burstKey={burstKey} text="+2" />
+
+      <GameTopBar stars={stars} onBack={onBack} onOpenSettings={onOpenSettings} />
+
+      {/* Sugar Rush Progress Bar */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 20px 8px", zIndex: 15 }}>
+        <div
+          style={{
+            flex: 1,
+            height: 22,
+            padding: 3,
+            borderRadius: 999,
+            backgroundColor: "#064E3B",
+            border: "3px solid #FFFFFF",
+            overflow: "hidden",
+          }}
+        >
+          <motion.div
+            animate={{ width: `${progressPct}%` }}
+            transition={{ type: "spring", stiffness: 260, damping: 22 }}
+            style={{
+              height: "100%",
+              borderRadius: 999,
+              background: "linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)",
+            }}
+          />
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 4,
+            padding: "4px 10px",
+            borderRadius: 999,
+            backgroundColor: "#FFFFFF",
+            border: "2.5px solid #FDE047",
+          }}
+        >
+          <StarIcon size={14} color="#F59E0B" />
+          <span
+            style={{
+              fontFamily: "var(--font-display)",
+              fontWeight: 900,
+              fontSize: 13,
+              color: "#065F46",
+            }}
+          >
+            {roundIdx + 1}/{ODD_ROUNDS.length}
+          </span>
+        </div>
+      </div>
+
+      <GamePromptBanner
+        text="Cari yang Beda!"
+        theme="cream"
+        onSpeak={() => {
+          unlockAudio();
+          speakId("Cari satu gambar yang beda yuk!");
+        }}
+      />
+
+      <div
+        style={{
+          position: "relative",
+          flex: 1,
+          padding: "6px 20px 10px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          gap: 14,
+        }}
+      >
+        {[0, 2].map((rowStart) => (
+          <div key={rowStart} style={{ display: "flex", gap: 14, flex: 1, maxHeight: 184 }}>
+            {[rowStart, rowStart + 1].map((idx) => {
+              const item = current.options[idx];
+              const isCorrect = solved && idx === current.oddIndex;
+              const isWrong = wrongIdx === idx;
+
+              return (
+                <motion.button
+                  key={`${roundIdx}-${idx}`}
+                  initial={{ scale: 0.72, opacity: 0, y: 14 }}
+                  animate={
+                    isWrong
+                      ? { x: [-9, 9, -6, 6, 0], scale: 0.96, opacity: 1, y: 0 }
+                      : isCorrect
+                        ? { scale: [1, 1.09, 1.04], rotate: [0, -3, 3, 0], opacity: 1, y: 0 }
+                        : { scale: 1, opacity: 1, x: 0, y: 0 }
+                  }
+                  whileTap={{ scale: 0.9, y: 5 }}
+                  transition={{
+                    duration: isWrong || isCorrect ? 0.35 : 0.3,
+                    delay: isWrong || isCorrect ? 0 : idx * 0.05,
+                  }}
+                  onPointerDown={() => handlePick(idx)}
+                  style={{
+                    position: "relative",
+                    flex: 1,
+                    borderRadius: 26,
+                    backgroundColor: isCorrect ? "#FFFBEB" : "#FFFFFF",
+                    border: isCorrect ? "4px solid #FFE135" : "4px solid #FFFFFF",
+                    boxShadow: isCorrect
+                      ? "0 7px 0 #D97706, 0 0 0 4px #FFFFFF"
+                      : "0 7px 0 #065F46, 0 12px 20px rgba(18,21,31,0.16)",
+                    padding: 12,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <ItemArt id={item} width="100%" height="100%" borderRadius={18} />
+
+                  <AnimatePresence>
+                    {isCorrect && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        exit={{ scale: 0 }}
+                        style={{
+                          position: "absolute",
+                          top: 8,
+                          right: 8,
+                          width: 32,
+                          height: 32,
+                          borderRadius: 999,
+                          backgroundColor: "#22C55E",
+                          border: "3px solid #FFFFFF",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <CheckIcon size={18} color="#FFFFFF" />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
+              );
+            })}
+          </div>
+        ))}
+
+        <GhostHandHint visible={showHint} x={hintX} y={hintY} />
+      </div>
+
+      {/* Bottom Koko Cheer Strip */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 10,
+          padding: "4px 20px 16px",
+        }}
+      >
+        <motion.img
+          src="./assets/art/koko-island-main.png"
+          alt="Koko"
+          animate={solved ? { y: [0, -14, 0], scale: [1, 1.14, 1] } : { y: [0, -4, 0] }}
+          transition={{ duration: solved ? 0.45 : 2, repeat: solved ? 1 : Infinity }}
+          style={{ width: 68, height: 68, objectFit: "contain" }}
+        />
+        <div
+          style={{
+            padding: "9px 16px",
+            borderRadius: 999,
+            backgroundColor: "rgba(255,255,255,0.95)",
+            border: "3px solid #D1FAE5",
+            boxShadow: "0 4px 0 #065F46",
+            fontFamily: "var(--font-display)",
+            fontWeight: 900,
+            fontSize: 13,
+            color: "#065F46",
+          }}
+        >
+          {solved ? "Yeay! Kamu jeli banget!" : "Ketuk 1 gambar yang beda!"}
+        </div>
+      </div>
+    </div>
+  );
+};
