@@ -48,6 +48,8 @@ jobs:
           if vars_file.exists():
               vt = vars_file.read_text(encoding="utf-8")
               vt = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 24", vt)
+              vt = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", vt)
+              vt = re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 36", vt)
               vars_file.write_text(vt, encoding="utf-8")
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
