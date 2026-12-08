@@ -2,14 +2,19 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { GameTopBar } from "../components/GameTopBar";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
-import { StarIcon } from "../components/Icons";
+import { CrownIcon, GiftIcon } from "../components/Icons";
 import { ConfettiBurst, GlossBar } from "../components/JuiceEffects";
+import { ZiyLogo } from "../components/ZiyLogo";
 import { ScreenId } from "../types";
 import { playMelodyReward, playSquishPop, playTouchSparkle, speakId, unlockAudio } from "../utils/audio";
 import { impactLight, impactMedium } from "../utils/haptics";
+import { STICKERS } from "../utils/stickers";
 
 interface HomeHubScreenProps {
   stars: number;
+  unlockedStickersCount?: number;
+  canOpenGift?: boolean;
+  isGrandChampion?: boolean;
   onNavigate: (screen: ScreenId) => void;
 }
 
@@ -67,7 +72,13 @@ const ISLANDS: IslandConfig[] = [
   },
 ];
 
-export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({ stars, onNavigate }) => {
+export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
+  stars,
+  unlockedStickersCount = 0,
+  canOpenGift = false,
+  isGrandChampion = false,
+  onNavigate,
+}) => {
   const [castleSpark, setCastleSpark] = useState(0);
   const showHint = useIdleHint(4500, true);
 
@@ -109,34 +120,20 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({ stars, onNavigate 
         stars={stars}
         onOpenSettings={() => onNavigate("parent-gate")}
         leftBadge={
-          <motion.div
-            whileTap={{ scale: 0.92 }}
+          <motion.button
+            whileTap={{ scale: 0.88, rotate: -6 }}
             onPointerDown={handleCastleTap}
+            aria-label="Ziy Labs"
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 6,
-              padding: "7px 13px",
-              borderRadius: 999,
-              backgroundColor: "rgba(255, 255, 255, 0.9)",
-              border: "2.5px solid #FFFFFF",
-              boxShadow: "0 4px 0 rgba(45, 27, 78, 0.14)",
+              justifyContent: "center",
+              padding: 2,
               cursor: "pointer",
             }}
           >
-            <StarIcon size={14} color="#EC4899" />
-            <span
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 900,
-                fontSize: 12,
-                letterSpacing: "0.06em",
-                color: "#2D1B4E",
-              }}
-            >
-              ZIY LABS
-            </span>
-          </motion.div>
+            <ZiyLogo size={46} />
+          </motion.button>
         }
       />
 
@@ -193,6 +190,88 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({ stars, onNavigate 
             DUNIA BERMAIN ANAK
           </span>
         </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
+          <motion.button
+            whileTap={{ scale: 0.92, y: 2 }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              unlockAudio();
+              playSquishPop();
+              void impactLight();
+              onNavigate("sticker-book");
+            }}
+            style={{
+              position: "relative",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "5px 12px",
+              borderRadius: 999,
+              background: "linear-gradient(180deg, #FBBF24 0%, #D97706 100%)",
+              border: "2.5px solid #FFFFFF",
+              boxShadow: "0 3px 0 #92400E",
+            }}
+          >
+            <GiftIcon size={14} color="#FFFFFF" />
+            <span
+              style={{
+                fontFamily: "var(--font-display)",
+                fontWeight: 900,
+                fontSize: 11,
+                color: "#FFFFFF",
+                textShadow: "0 1.5px 0 #78350F",
+              }}
+            >
+              Buku Stiker · {unlockedStickersCount}/{STICKERS.length}
+            </span>
+            {canOpenGift && (
+              <motion.span
+                animate={{ scale: [1, 1.12, 1] }}
+                transition={{ duration: 1.2, repeat: Infinity }}
+                style={{
+                  padding: "1px 6px",
+                  borderRadius: 999,
+                  backgroundColor: "#E11D48",
+                  border: "1.5px solid #FFFFFF",
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 900,
+                  fontSize: 9,
+                  color: "#FFFFFF",
+                }}
+              >
+                KADO BARU!
+              </motion.span>
+            )}
+          </motion.button>
+
+          {isGrandChampion && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "5px 10px",
+                borderRadius: 999,
+                backgroundColor: "#FEF3C7",
+                border: "2.5px solid #FFFFFF",
+                boxShadow: "0 3px 0 #B45309",
+              }}
+            >
+              <CrownIcon size={13} color="#D97706" />
+              <span
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 900,
+                  fontSize: 11,
+                  color: "#92400E",
+                }}
+              >
+                Juara
+              </span>
+            </div>
+          )}
+        </div>
       </motion.div>
 
       {/* Spacious Castle Window + 4 Pose Candy Islands */}
@@ -205,7 +284,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({ stars, onNavigate 
           flexDirection: "column",
           justifyContent: "flex-end",
           gap: 12,
-          padding: "78px 18px 10px",
+          padding: "18px 18px 10px",
         }}
       >
         {[0, 2].map((rowStart) => (

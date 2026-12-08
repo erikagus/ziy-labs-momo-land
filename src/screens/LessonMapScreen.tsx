@@ -2,17 +2,30 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameTopBar } from "../components/GameTopBar";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
-import { StarIcon } from "../components/Icons";
-import { GlossBar } from "../components/JuiceEffects";
+import { GiftIcon, LockIcon, StarIcon } from "../components/Icons";
+import { ConfettiBurst, GlossBar } from "../components/JuiceEffects";
 import { MiniGameId } from "../types";
-import { playPeekaboo, playSquishPop, speakId, unlockAudio } from "../utils/audio";
+import {
+  playBubblePop,
+  playCharacterVoice,
+  playPeekaboo,
+  playPropSurprise,
+  playSquishPop,
+  playStarFly,
+  playWhoosh,
+  speakId,
+  unlockAudio,
+} from "../utils/audio";
 import { impactLight, impactMedium } from "../utils/haptics";
+import { STICKERS } from "../utils/stickers";
 
 interface LessonMapScreenProps {
   stars: number;
   unlockedLevel: number;
   completedLevels: number[];
+  unlockedStickersCount?: number;
   onStartLevel: (level: number, game: MiniGameId) => void;
+  onOpenStickerBook?: () => void;
   onBack: () => void;
   onOpenSettings: () => void;
 }
@@ -22,26 +35,43 @@ interface LevelNode {
   world: 1 | 2;
   game: MiniGameId;
   gameTitle: string;
+  previewImg: string;
   gradient: string;
   lip: string;
+  textOutline: string;
   xPercent: number;
   yPx: number;
   voice: string;
 }
 
-const MAP_HEIGHT = 1240;
+interface WorldToy {
+  id: string;
+  img: string;
+  alt: string;
+  xPercent: number;
+  yPx: number;
+  size: number;
+  floatDur: number;
+  rotateRange: number;
+  onToyTap: () => void;
+}
+
+const MAP_HEIGHT = 1420;
+const WORLD3_HEADER_HEIGHT = 190;
 
 const LEVELS: LevelNode[] = [
-  // World 1 · Pulau Pelangi (Lv 1 bottom -> Lv 5)
+  // Dunia 1 · Pulau Pelangi (Lv 1 bawah -> Lv 5)
   {
     level: 1,
     world: 1,
     game: "tap-object",
     gameTitle: "Tebak Gambar",
+    previewImg: "./assets/art/quiz-pesawat.png",
     gradient: "linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)",
-    lip: "#15803D",
+    lip: "#14532D",
+    textOutline: "#14532D",
     xPercent: 52,
-    yPx: 1135,
+    yPx: 1270,
     voice: "Level satu, Tebak Gambar!",
   },
   {
@@ -49,10 +79,12 @@ const LEVELS: LevelNode[] = [
     world: 1,
     game: "odd-one-out",
     gameTitle: "Cari yang Beda",
+    previewImg: "./assets/art/thumb-cari-beda.png",
     gradient: "linear-gradient(180deg, #2DD4BF 0%, #0D9488 100%)",
     lip: "#115E59",
+    textOutline: "#134E4A",
     xPercent: 72,
-    yPx: 1020,
+    yPx: 1150,
     voice: "Level dua, Cari yang Beda!",
   },
   {
@@ -60,10 +92,12 @@ const LEVELS: LevelNode[] = [
     world: 1,
     game: "drag-habitat",
     gameTitle: "Rumah Hewan",
+    previewImg: "./assets/art/animal-monyet.png",
     gradient: "linear-gradient(180deg, #38BDF8 0%, #0284C7 100%)",
     lip: "#0369A1",
-    xPercent: 30,
-    yPx: 905,
+    textOutline: "#0C4A6E",
+    xPercent: 28,
+    yPx: 1030,
     voice: "Level tiga, Rumah Hewan!",
   },
   {
@@ -71,10 +105,12 @@ const LEVELS: LevelNode[] = [
     world: 1,
     game: "count-fun",
     gameTitle: "Berhitung Ceria",
+    previewImg: "./assets/art/thumb-berhitung.png",
     gradient: "linear-gradient(180deg, #FB923C 0%, #EA580C 100%)",
     lip: "#9A3412",
-    xPercent: 70,
-    yPx: 790,
+    textOutline: "#7C2D12",
+    xPercent: 72,
+    yPx: 910,
     voice: "Level empat, Berhitung Ceria!",
   },
   {
@@ -82,22 +118,26 @@ const LEVELS: LevelNode[] = [
     world: 1,
     game: "coloring",
     gameTitle: "Mewarnai",
+    previewImg: "./assets/art/lulu-island-mewarnai.png",
     gradient: "linear-gradient(180deg, #F472B6 0%, #DB2777 100%)",
     lip: "#9D174D",
+    textOutline: "#831843",
     xPercent: 34,
-    yPx: 685,
+    yPx: 790,
     voice: "Level lima, Mewarnai!",
   },
-  // World 2 · Angkasa Ajaib (Lv 6 -> Lv 10 top)
+  // Dunia 2 · Angkasa Ajaib (Lv 6 -> Lv 10 atas)
   {
     level: 6,
     world: 2,
     game: "space-pop",
     gameTitle: "Roket Angkasa",
+    previewImg: "./assets/art/roket-space-cutout.png",
     gradient: "linear-gradient(180deg, #C084FC 0%, #7C3AED 100%)",
     lip: "#4C1D95",
+    textOutline: "#3B0764",
     xPercent: 58,
-    yPx: 505,
+    yPx: 580,
     voice: "Level enam, Roket Angkasa!",
   },
   {
@@ -105,10 +145,12 @@ const LEVELS: LevelNode[] = [
     world: 2,
     game: "match-card",
     gameTitle: "Cocokkan Kartu",
+    previewImg: "./assets/art/momo-portrait-happy.png",
     gradient: "linear-gradient(180deg, #FB923C 0%, #EA580C 100%)",
     lip: "#9A3412",
+    textOutline: "#7C2D12",
     xPercent: 28,
-    yPx: 400,
+    yPx: 465,
     voice: "Level tujuh, Cocokkan Kartu!",
   },
   {
@@ -116,10 +158,12 @@ const LEVELS: LevelNode[] = [
     world: 2,
     game: "tap-object",
     gameTitle: "Tebak Gambar Super",
+    previewImg: "./assets/art/quiz-apel.png",
     gradient: "linear-gradient(180deg, #38BDF8 0%, #0284C7 100%)",
     lip: "#0369A1",
+    textOutline: "#0C4A6E",
     xPercent: 72,
-    yPx: 295,
+    yPx: 350,
     voice: "Level delapan, Tebak Gambar Super!",
   },
   {
@@ -127,10 +171,12 @@ const LEVELS: LevelNode[] = [
     world: 2,
     game: "count-fun",
     gameTitle: "Berhitung Bintang",
+    previewImg: "./assets/art/bintang-space-cutout.png",
     gradient: "linear-gradient(180deg, #F472B6 0%, #DB2777 100%)",
     lip: "#9D174D",
+    textOutline: "#831843",
     xPercent: 28,
-    yPx: 195,
+    yPx: 235,
     voice: "Level sembilan, Berhitung Bintang!",
   },
   {
@@ -138,10 +184,12 @@ const LEVELS: LevelNode[] = [
     world: 2,
     game: "odd-one-out",
     gameTitle: "Kastil Juara",
-    gradient: "linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)",
-    lip: "#B45309",
+    previewImg: "./assets/dev-kit/hat-crown.png",
+    gradient: "linear-gradient(180deg, #F59E0B 0%, #D97706 100%)",
+    lip: "#92400E",
+    textOutline: "#78350F",
     xPercent: 64,
-    yPx: 95,
+    yPx: 125,
     voice: "Level sepuluh, Kastil Juara!",
   },
 ];
@@ -150,27 +198,86 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
   stars,
   unlockedLevel,
   completedLevels,
+  unlockedStickersCount = 0,
   onStartLevel,
+  onOpenStickerBook,
   onBack,
   onOpenSettings,
 }) => {
   const defaultFocus = Math.min(10, Math.max(1, unlockedLevel));
   const [selectedLevel, setSelectedLevel] = useState<number>(defaultFocus);
+  const [viewingSpace, setViewingSpace] = useState<boolean>(defaultFocus > 5);
+  const [toyBurstKey, setToyBurstKey] = useState(0);
+  const [bouncedToyId, setBouncedToyId] = useState<string | null>(null);
+
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef({ active: false, startY: 0, startScrollTop: 0, moved: false });
   const showHint = useIdleHint(4500, true);
 
   const activeNode = LEVELS.find((l) => l.level === selectedLevel) ?? LEVELS[0];
-  const isSpace = activeNode.world === 2;
+  const isActiveSpace = activeNode.world === 2;
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const focusNode = LEVELS.find((l) => l.level === defaultFocus) ?? LEVELS[0];
-    const targetTop = Math.max(0, focusNode.yPx - el.clientHeight * 0.52);
+    const targetTop = Math.max(0, focusNode.yPx + WORLD3_HEADER_HEIGHT - el.clientHeight * 0.52);
     el.scrollTo({ top: targetTop, behavior: "auto" });
+    setViewingSpace(targetTop < 480 + WORLD3_HEADER_HEIGHT);
   }, [defaultFocus]);
 
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setViewingSpace(el.scrollTop + el.clientHeight * 0.45 < 650 + WORLD3_HEADER_HEIGHT);
+  };
+
+  // Desktop mouse drag-to-scroll (touch scrolling runs natively in mobile WebView)
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el || e.button !== 0) return;
+    dragStateRef.current = {
+      active: true,
+      startY: e.clientY,
+      startScrollTop: el.scrollTop,
+      moved: false,
+    };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    const st = dragStateRef.current;
+    if (!el || !st.active) return;
+    const dy = e.clientY - st.startY;
+    if (Math.abs(dy) > 5) {
+      st.moved = true;
+    }
+    if (st.moved) {
+      el.scrollTop = st.startScrollTop - dy;
+    }
+  };
+
+  const endMouseDrag = () => {
+    dragStateRef.current.active = false;
+  };
+
+  const scrollToWorld = (targetWorld: 1 | 2) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    unlockAudio();
+    playWhoosh();
+    void impactLight();
+    const targetY =
+      targetWorld === 2 ? 0 : Math.max(0, MAP_HEIGHT + WORLD3_HEADER_HEIGHT - el.clientHeight);
+    el.scrollTo({ top: targetY, behavior: "smooth" });
+    speakId(targetWorld === 1 ? "Dunia satu, Pulau Pelangi!" : "Dunia dua, Angkasa Ajaib!");
+  };
+
   const handleSelectPad = (node: LevelNode) => {
+    if (dragStateRef.current.moved) {
+      dragStateRef.current.moved = false;
+      return;
+    }
     unlockAudio();
     playSquishPop();
     void impactLight();
@@ -179,6 +286,10 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
   };
 
   const handleLaunch = (node: LevelNode) => {
+    if (dragStateRef.current.moved) {
+      dragStateRef.current.moved = false;
+      return;
+    }
     unlockAudio();
     playPeekaboo();
     void impactMedium();
@@ -186,50 +297,210 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
     onStartLevel(node.level, node.game);
   };
 
+  const triggerToy = (id: string, fn: () => void) => {
+    if (dragStateRef.current.moved) {
+      dragStateRef.current.moved = false;
+      return;
+    }
+    unlockAudio();
+    void impactLight();
+    fn();
+    setBouncedToyId(id);
+    setToyBurstKey((k) => k + 1);
+    window.setTimeout(() => setBouncedToyId(null), 500);
+  };
+
+  const WORLD_TOYS: WorldToy[] = [
+    {
+      id: "space-rocket",
+      img: "./assets/art/roket-space-cutout.png",
+      alt: "Roket Angkasa",
+      xPercent: 22,
+      yPx: 140,
+      size: 74,
+      floatDur: 2.4,
+      rotateRange: 8,
+      onToyTap: () => triggerToy("space-rocket", playWhoosh),
+    },
+    {
+      id: "space-piko",
+      img: "./assets/art/piko-island-tebak.png",
+      alt: "Piko",
+      xPercent: 78,
+      yPx: 455,
+      size: 70,
+      floatDur: 2.1,
+      rotateRange: 6,
+      onToyTap: () => triggerToy("space-piko", () => playCharacterVoice("piko")),
+    },
+    {
+      id: "space-star",
+      img: "./assets/art/bintang-space-cutout.png",
+      alt: "Bintang Emas",
+      xPercent: 18,
+      yPx: 575,
+      size: 56,
+      floatDur: 1.9,
+      rotateRange: 10,
+      onToyTap: () => triggerToy("space-star", playStarFly),
+    },
+    {
+      id: "pelangi-balloon",
+      img: "./assets/dev-kit/balloon-coral.png",
+      alt: "Balon",
+      xPercent: 78,
+      yPx: 775,
+      size: 62,
+      floatDur: 2.2,
+      rotateRange: 7,
+      onToyTap: () => triggerToy("pelangi-balloon", () => playBubblePop(2)),
+    },
+    {
+      id: "pelangi-koko",
+      img: "./assets/art/koko-island-main.png",
+      alt: "Koko",
+      xPercent: 20,
+      yPx: 1145,
+      size: 72,
+      floatDur: 2.0,
+      rotateRange: 6,
+      onToyTap: () => triggerToy("pelangi-koko", () => playCharacterVoice("koko")),
+    },
+    {
+      id: "pelangi-gift",
+      img: "./assets/dev-kit/prop-giftbox.png",
+      alt: "Kotak Kado",
+      xPercent: 80,
+      yPx: 1275,
+      size: 62,
+      floatDur: 2.5,
+      rotateRange: 5,
+      onToyTap: () => triggerToy("pelangi-gift", () => playPropSurprise("giftbox")),
+    },
+  ];
+
   return (
     <div
       style={{
         position: "relative",
         width: "100%",
         height: "100%",
-        backgroundColor: "#4ADE80",
-        display: "flex",
-        flexDirection: "column",
+        backgroundColor: "#4C1D95",
         overflow: "hidden",
       }}
     >
-      {/* Sticky Top Header */}
-      <div
-        style={{
-          position: "relative",
-          zIndex: 25,
-          background: isSpace
-            ? "linear-gradient(180deg, rgba(46,16,101,0.92) 0%, rgba(46,16,101,0.65) 100%)"
-            : "linear-gradient(180deg, rgba(56,189,248,0.92) 0%, rgba(56,189,248,0.65) 100%)",
-        }}
-      >
-        <GameTopBar
-          stars={stars}
-          title="PETA LEVEL"
-          titleColor={isSpace ? "#FFE14D" : "#FFFFFF"}
-          titleShadow={isSpace ? "#4C1D95" : "#0369A1"}
-          onBack={onBack}
-          onOpenSettings={onOpenSettings}
-        />
-      </div>
-
-      {/* Single Continuous Vertical Scrollable Map (Level 1 Bottom -> Level 10 Top) */}
+      {/* Full-Bleed Scrollable Map Canvas (No Scrollbar) */}
       <div
         ref={scrollRef}
+        className="hide-scrollbar"
+        onScroll={handleScroll}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={endMouseDrag}
+        onMouseLeave={endMouseDrag}
         style={{
-          flex: 1,
-          width: "100%",
+          position: "absolute",
+          inset: 0,
           overflowY: "auto",
           overflowX: "hidden",
           WebkitOverflowScrolling: "touch",
-          position: "relative",
+          cursor: "grab",
         }}
       >
+        <div
+          style={{
+            position: "relative",
+            width: "100%",
+            height: WORLD3_HEADER_HEIGHT,
+            background: "linear-gradient(180deg, #1E1B4B 0%, #3B0764 68%, #4C1D95 100%)",
+            paddingTop: 88,
+            paddingLeft: 18,
+            paddingRight: 18,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "flex-start",
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 340,
+              borderRadius: 22,
+              backgroundColor: "rgba(30, 27, 75, 0.82)",
+              border: "2.5px dashed rgba(253, 224, 71, 0.72)",
+              boxShadow: "0 10px 24px rgba(15, 23, 42, 0.35)",
+              padding: "10px 14px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 7,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
+              <LockIcon size={15} color="#FDE047" />
+              <span
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 900,
+                  fontSize: 13,
+                  color: "#FFFFFF",
+                }}
+              >
+                DUNIA 3 · PULAU DINO
+              </span>
+              <span
+                style={{
+                  padding: "2px 8px",
+                  borderRadius: 999,
+                  backgroundColor: "#FDE047",
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 900,
+                  fontSize: 10,
+                  color: "#78350F",
+                }}
+              >
+                SEGERA HADIR!
+              </span>
+            </div>
+
+            {onOpenStickerBook && (
+              <motion.button
+                whileTap={{ scale: 0.94 }}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  unlockAudio();
+                  playSquishPop();
+                  void impactLight();
+                  onOpenStickerBook();
+                }}
+                style={{
+                  padding: "5px 14px",
+                  borderRadius: 999,
+                  background: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)",
+                  border: "2px solid #FFFFFF",
+                  boxShadow: "0 3px 0 #9F1239",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <GiftIcon size={13} color="#FFFFFF" />
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontWeight: 900,
+                    fontSize: 11,
+                    color: "#FFFFFF",
+                  }}
+                >
+                  Buka Buku Stiker ({unlockedStickersCount}/{STICKERS.length})
+                </span>
+              </motion.button>
+            )}
+          </div>
+        </div>
+
         <div
           style={{
             position: "relative",
@@ -238,14 +509,14 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             overflow: "hidden",
           }}
         >
-          {/* Top Half: Dunia 2 · Angkasa Ajaib (Levels 6–10) */}
+          {/* Top Half: Dunia 2 · Angkasa Ajaib */}
           <div
             style={{
               position: "absolute",
               top: 0,
               left: 0,
               right: 0,
-              height: 640,
+              height: 730,
               backgroundColor: "#4C1D95",
               backgroundImage: 'url("./assets/art/bg-space-galaxy.png")',
               backgroundSize: "cover",
@@ -253,14 +524,14 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             }}
           />
 
-          {/* Bottom Half: Dunia 1 · Pulau Pelangi (Levels 1–5) */}
+          {/* Bottom Half: Dunia 1 · Pulau Pelangi */}
           <div
             style={{
               position: "absolute",
-              top: 600,
+              top: 680,
               left: 0,
               right: 0,
-              height: 640,
+              height: 740,
               backgroundColor: "#4ADE80",
               backgroundImage: 'url("./assets/art/bg-level-map.png")',
               backgroundSize: "cover",
@@ -268,37 +539,37 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             }}
           />
 
-          {/* Seamless Cloud & Sky Bridge between Worlds */}
+          {/* Soft Cloud Mist Bridge Between Worlds */}
           <div
             style={{
               position: "absolute",
-              top: 545,
+              top: 625,
               left: 0,
               right: 0,
-              height: 115,
+              height: 120,
               background:
-                "linear-gradient(180deg, rgba(76,29,149,0) 0%, rgba(221,214,254,0.75) 38%, rgba(255,255,255,0.92) 52%, rgba(186,230,253,0.72) 72%, rgba(74,222,128,0) 100%)",
+                "linear-gradient(180deg, rgba(76,29,149,0) 0%, rgba(221,214,254,0.82) 38%, rgba(255,255,255,0.95) 52%, rgba(186,230,253,0.78) 72%, rgba(74,222,128,0) 100%)",
               pointerEvents: "none",
               zIndex: 5,
             }}
           />
 
-          {/* World Chapter Markers */}
+          {/* Chapter Pills */}
           <div
             style={{
               position: "absolute",
-              top: 542,
+              top: 622,
               left: "50%",
               transform: "translateX(-50%)",
               zIndex: 12,
-              padding: "5px 16px",
+              padding: "6px 18px",
               borderRadius: 999,
-              background: "linear-gradient(180deg, #C084FC 0%, #7C3AED 100%)",
-              border: "2.5px solid #FFFFFF",
-              boxShadow: "0 4px 0 #4C1D95",
+              background: "linear-gradient(180deg, #A855F7 0%, #6D28D9 100%)",
+              border: "3px solid #FFFFFF",
+              boxShadow: "0 4px 0 #3B0764",
               fontFamily: "var(--font-display)",
               fontWeight: 900,
-              fontSize: 11,
+              fontSize: 12,
               color: "#FFFFFF",
               letterSpacing: "0.06em",
               whiteSpace: "nowrap",
@@ -311,18 +582,18 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
           <div
             style={{
               position: "absolute",
-              top: 622,
+              top: 704,
               left: "50%",
               transform: "translateX(-50%)",
               zIndex: 12,
-              padding: "5px 16px",
+              padding: "6px 18px",
               borderRadius: 999,
-              background: "linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)",
-              border: "2.5px solid #FFFFFF",
-              boxShadow: "0 4px 0 #15803D",
+              background: "linear-gradient(180deg, #22C55E 0%, #15803D 100%)",
+              border: "3px solid #FFFFFF",
+              boxShadow: "0 4px 0 #14532D",
               fontFamily: "var(--font-display)",
               fontWeight: 900,
-              fontSize: 11,
+              fontSize: 12,
               color: "#FFFFFF",
               letterSpacing: "0.06em",
               whiteSpace: "nowrap",
@@ -347,7 +618,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             }}
           >
             <path
-              d="M203 1135 C270 1090 286 1055 280 1020 C272 965 112 955 117 905 C122 850 278 840 273 790 C268 740 128 730 132 685 C136 620 228 575 226 505 C224 455 108 445 110 400 C112 348 282 345 280 295 C278 245 108 240 110 195 C112 145 250 140 250 95"
+              d="M203 1270 C275 1222 288 1185 280 1150 C270 1092 104 1085 110 1030 C116 972 286 965 280 910 C274 855 128 842 132 790 C138 712 228 658 226 580 C224 524 106 515 110 465 C114 408 286 402 280 350 C274 295 106 285 110 235 C114 180 250 170 250 125"
               stroke="#FFFFFF"
               strokeWidth="10"
               strokeLinecap="round"
@@ -356,7 +627,58 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             />
           </svg>
 
-          {/* All 10 Glossy Level Stepping Stones */}
+          {/* Interactive Tappable Living World Props */}
+          {WORLD_TOYS.map((toy) => {
+            const isBouncing = bouncedToyId === toy.id;
+            return (
+              <div
+                key={toy.id}
+                style={{
+                  position: "absolute",
+                  left: `${toy.xPercent}%`,
+                  top: toy.yPx,
+                  transform: "translate(-50%, -50%)",
+                  width: toy.size,
+                  height: toy.size,
+                  zIndex: 11,
+                }}
+              >
+                <motion.button
+                  whileTap={{ scale: 0.8 }}
+                  animate={
+                    isBouncing
+                      ? { scale: [1, 1.35, 1], rotate: [0, -14, 14, 0] }
+                      : {
+                          y: [0, -7, 0],
+                          rotate: [-toy.rotateRange, toy.rotateRange, -toy.rotateRange],
+                        }
+                  }
+                  transition={
+                    isBouncing
+                      ? { duration: 0.45 }
+                      : { duration: toy.floatDur, repeat: Infinity, ease: "easeInOut" }
+                  }
+                  aria-label={toy.alt}
+                  onClick={toy.onToyTap}
+                  style={{ width: "100%", height: "100%" }}
+                >
+                  <img
+                    src={toy.img}
+                    alt={toy.alt}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                      filter: "drop-shadow(0 8px 14px rgba(18, 21, 31, 0.28))",
+                      pointerEvents: "none",
+                    }}
+                  />
+                </motion.button>
+              </div>
+            );
+          })}
+
+          {/* 10 Level Stones with Mini 3D Game Badges */}
           {LEVELS.map((node) => {
             const isCompleted = completedLevels.includes(node.level);
             const isActive = node.level === activeNode.level;
@@ -385,9 +707,9 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                       pointerEvents: "none",
                     }}
                   >
-                    <StarIcon size={15} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#FFFFFF" />
-                    <StarIcon size={19} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#FFFFFF" />
-                    <StarIcon size={15} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#FFFFFF" />
+                    <StarIcon size={15} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#1E1B4B" />
+                    <StarIcon size={19} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#1E1B4B" />
+                    <StarIcon size={15} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#1E1B4B" />
                   </div>
                 )}
 
@@ -403,13 +725,13 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                     }}
                     style={{
                       position: "absolute",
-                      left: node.xPercent > 52 ? -80 : 80,
+                      left: node.xPercent > 52 ? -80 : 84,
                       top: -12,
                       width: 74,
                       height: 74,
                       objectFit: "contain",
                       pointerEvents: "none",
-                      filter: "drop-shadow(0 6px 10px rgba(0,0,0,0.22))",
+                      filter: "drop-shadow(0 6px 10px rgba(0,0,0,0.28))",
                     }}
                   />
                 )}
@@ -428,33 +750,58 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                   }}
                   style={{
                     position: "relative",
-                    width: isActive ? 78 : 68,
-                    height: isActive ? 64 : 58,
+                    width: isActive ? 82 : 70,
+                    height: isActive ? 66 : 58,
                     borderRadius: 999,
                     background: node.gradient,
-                    border: isActive ? "4.5px solid #FDE047" : "4px solid #FFFFFF",
+                    border: isActive ? "4.5px solid #FFE14D" : "4px solid #FFFFFF",
                     boxShadow: isActive
-                      ? `0 7px 0 ${node.lip}, 0 0 0 4px #FFFFFF, 0 12px 24px rgba(0,0,0,0.24)`
-                      : `0 6px 0 ${node.lip}, 0 8px 16px rgba(0,0,0,0.16)`,
+                      ? `0 7px 0 ${node.lip}, 0 0 0 4px #FFFFFF, 0 12px 24px rgba(0,0,0,0.28)`
+                      : `0 6px 0 ${node.lip}, 0 8px 16px rgba(0,0,0,0.2)`,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     overflow: "hidden",
                   }}
                 >
-                  <GlossBar insetX={12} top={4} height={9} opacity={0.45} />
+                  <GlossBar insetX={12} top={4} height={9} opacity={0.42} />
                   <span
                     className="titan-clean"
                     style={{
-                      fontSize: isActive ? 27 : 23,
+                      fontSize: isActive ? 28 : 23,
                       color: "#FFFFFF",
-                      textShadow: `0 2px 0 ${node.lip}`,
+                      textShadow: `1.5px 0 0 ${node.textOutline}, -1.5px 0 0 ${node.textOutline}, 0 1.5px 0 ${node.textOutline}, 0 -1.5px 0 ${node.textOutline}, 0 3px 0 ${node.textOutline}`,
                       position: "relative",
                     }}
                   >
                     {node.level}
                   </span>
                 </motion.button>
+
+                {/* Mini 3D Game Icon Badge */}
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: -6,
+                    right: node.xPercent > 52 ? "auto" : -10,
+                    left: node.xPercent > 52 ? -10 : "auto",
+                    width: 32,
+                    height: 32,
+                    borderRadius: 999,
+                    backgroundColor: "#FFFFFF",
+                    border: "2.5px solid #FFFFFF",
+                    boxShadow: "0 3px 8px rgba(18, 21, 31, 0.25)",
+                    padding: 2,
+                    overflow: "hidden",
+                    pointerEvents: "none",
+                  }}
+                >
+                  <img
+                    src={node.previewImg}
+                    alt={node.gameTitle}
+                    style={{ width: "100%", height: "100%", borderRadius: 999, objectFit: "cover" }}
+                  />
+                </div>
               </div>
             );
           })}
@@ -467,28 +814,85 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
         </div>
       </div>
 
-      {/* Bottom Floating Active Level Pill */}
+      {/* Confetti Burst When Tapping Map Toys */}
+      <ConfettiBurst triggerKey={toyBurstKey} count={16} originY="50%" />
+
+      {/* Floating Transparent Top HUD */}
       <div
         style={{
-          position: "relative",
-          zIndex: 25,
-          padding: "8px 18px 16px",
-          background: isSpace
-            ? "linear-gradient(180deg, rgba(76,29,149,0) 0%, rgba(46,16,101,0.92) 45%)"
-            : "linear-gradient(180deg, rgba(22,163,74,0) 0%, rgba(21,128,61,0.88) 45%)",
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 30,
+          background: "linear-gradient(180deg, rgba(18,21,31,0.42) 0%, rgba(18,21,31,0) 100%)",
+          pointerEvents: "none",
         }}
       >
+        <div style={{ pointerEvents: "auto" }}>
+          <GameTopBar
+            stars={stars}
+            title="PETA LEVEL"
+            titleColor="#FFFFFF"
+            titleShadow="#1E1B4B"
+            onBack={onBack}
+            onOpenSettings={onOpenSettings}
+          />
+        </div>
+      </div>
+
+      {/* Floating 1-Tap World Elevator + Active Level Bottom Card */}
+      <div
+        style={{
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 30,
+          padding: "8px 16px 14px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 8,
+          background: "linear-gradient(180deg, rgba(18,21,31,0) 0%, rgba(18,21,31,0.42) 100%)",
+          pointerEvents: "none",
+        }}
+      >
+        {/* 1-Tap Scroll Elevator Pill */}
+        <motion.button
+          whileTap={{ scale: 0.92 }}
+          onPointerDown={() => scrollToWorld(viewingSpace ? 1 : 2)}
+          style={{
+            pointerEvents: "auto",
+            padding: "6px 16px",
+            borderRadius: 999,
+            backgroundColor: "rgba(30, 27, 75, 0.9)",
+            border: "2.5px solid #FFE14D",
+            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.28)",
+            fontFamily: "var(--font-display)",
+            fontWeight: 900,
+            fontSize: 12,
+            color: "#FFFFFF",
+          }}
+        >
+          {viewingSpace ? "↓ Turun ke Pulau Pelangi (1–5)" : "↑ Terbang ke Angkasa (6–10)"}
+        </motion.button>
+
+        {/* Bottom Floating Active Level Card */}
         <motion.div
           key={activeNode.level}
           initial={{ y: 8, opacity: 0.8 }}
           animate={{ y: 0, opacity: 1 }}
           style={{
+            pointerEvents: "auto",
             width: "100%",
             padding: "10px 12px 10px 18px",
             borderRadius: 999,
-            backgroundColor: "rgba(255, 255, 255, 0.96)",
+            backgroundColor: "rgba(255, 255, 255, 0.97)",
             border: "4px solid #FDE047",
-            boxShadow: isSpace ? "0 6px 0 #4C1D95" : "0 6px 0 #15803D, 0 12px 24px rgba(0,0,0,0.18)",
+            boxShadow: isActiveSpace
+              ? "0 6px 0 #4C1D95, 0 12px 24px rgba(0,0,0,0.24)"
+              : "0 6px 0 #15803D, 0 12px 24px rgba(0,0,0,0.22)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -501,11 +905,11 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                 fontFamily: "var(--font-display)",
                 fontWeight: 900,
                 fontSize: 11,
-                color: isSpace ? "#7C3AED" : "#16A34A",
+                color: isActiveSpace ? "#6D28D9" : "#15803D",
                 letterSpacing: "0.06em",
               }}
             >
-              {isSpace ? "DUNIA 2 · ANGKASA AJAIB" : "DUNIA 1 · PULAU PELANGI"}
+              {isActiveSpace ? "DUNIA 2 · ANGKASA AJAIB" : "DUNIA 1 · PULAU PELANGI"}
             </span>
             <span
               style={{
@@ -526,20 +930,20 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
               position: "relative",
               padding: "10px 22px",
               borderRadius: 999,
-              background: "linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)",
+              background: "linear-gradient(180deg, #22C55E 0%, #15803D 100%)",
               border: "3px solid #FFFFFF",
-              boxShadow: "0 4px 0 #15803D",
+              boxShadow: "0 4px 0 #14532D",
               overflow: "hidden",
               flexShrink: 0,
             }}
           >
-            <GlossBar insetX={10} top={3} height={7} opacity={0.45} />
+            <GlossBar insetX={10} top={3} height={7} opacity={0.4} />
             <span
               className="titan-clean"
               style={{
                 fontSize: 17,
                 color: "#FFFFFF",
-                textShadow: "0 2px 0 #15803D",
+                textShadow: "1.5px 0 0 #14532D, -1.5px 0 0 #14532D, 0 1.5px 0 #14532D, 0 -1.5px 0 #14532D, 0 2.5px 0 #14532D",
                 position: "relative",
               }}
             >

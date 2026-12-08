@@ -162,7 +162,7 @@ export const SpacePopGame: React.FC<SpacePopGameProps> = ({
         stars={stars}
         title="ROKET ANGKASA"
         titleColor="#FFE14D"
-        titleShadow="#4C1D95"
+        titleShadow="#1E1B4B"
         onBack={onBack}
         onOpenSettings={onOpenSettings}
       />

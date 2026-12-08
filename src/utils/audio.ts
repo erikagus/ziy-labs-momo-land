@@ -1,14 +1,22 @@
 import { CharacterId } from "../types";
+import {
+  type AmbientMode,
+  resolveBgmTrack,
+  resolveBgmVolume,
+  shouldPlayBgm,
+} from "./bgmState";
 import { normalizeVoiceKey, VOICE_CLIPS } from "./voiceManifest";
 
-export type AmbientMode = "day" | "night" | "off";
+export type { AmbientMode };
 
 let audioCtx: AudioContext | null = null;
 let musicPref = true;
 let voicePref = true;
 let ambientMode: AmbientMode = "off";
-let ambientTimer: number | null = null;
-let ambientStep = 0;
+const bgmCache = new Map<string, HTMLAudioElement>();
+let currentBgmAudio: HTMLAudioElement | null = null;
+let currentBgmUrl: string | null = null;
+let visibilityListenerAttached = false;
 const voiceCache = new Map<string, HTMLAudioElement>();
 let currentVoiceAudio: HTMLAudioElement | null = null;
 let isVoicePlaying = false;
@@ -122,62 +130,93 @@ function playNoiseBurst(
   src.stop(startAt + duration + 0.02);
 }
 
-const DAY_ARPEGGIO = [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 880.0, 783.99];
-const NIGHT_LULLABY = [392.0, 440.0, 523.25, 329.63, 392.0, 293.66];
-
-function stopAmbientLoop(): void {
-  if (ambientTimer !== null && typeof window !== "undefined") {
-    window.clearInterval(ambientTimer);
-    ambientTimer = null;
-  }
+function syncBgmVolume(): void {
+  if (!currentBgmAudio) return;
+  currentBgmAudio.volume = resolveBgmVolume({ isVoicePlaying });
 }
 
-function startAmbientLoopIfReady(): void {
-  stopAmbientLoop();
+function setVoicePlaying(active: boolean): void {
+  if (isVoicePlaying === active) return;
+  isVoicePlaying = active;
+  syncBgmVolume();
+}
+
+function ensureVisibilityListener(): void {
+  if (visibilityListenerAttached || typeof document === "undefined") return;
+  visibilityListenerAttached = true;
+  document.addEventListener("visibilitychange", syncBgmPlayback);
+}
+
+function syncBgmPlayback(): void {
   if (typeof window === "undefined") return;
-  if (!musicPref || ambientMode === "off" || !audioCtx || audioCtx.state !== "running") {
+  ensureVisibilityListener();
+
+  const isPageHidden = typeof document !== "undefined" ? document.hidden : false;
+  if (!shouldPlayBgm({ musicEnabled: musicPref, mode: ambientMode, isPageHidden })) {
+    if (currentBgmAudio) {
+      try {
+        currentBgmAudio.pause();
+        if (ambientMode === "off" || !musicPref) {
+          currentBgmAudio.currentTime = 0;
+        }
+      } catch {
+        // Ignore pause/seek errors before metadata loads
+      }
+    }
     return;
   }
 
-  const isNight = ambientMode === "night";
-  const intervalMs = isNight ? 2100 : 1400;
+  const url = resolveBgmTrack(ambientMode);
+  if (!url) return;
 
-  ambientTimer = window.setInterval(() => {
-    if (!musicPref || ambientMode === "off" || !audioCtx || audioCtx.state !== "running") {
-      return;
+  if (currentBgmAudio && currentBgmUrl !== url) {
+    try {
+      currentBgmAudio.pause();
+      currentBgmAudio.currentTime = 0;
+    } catch {
+      // Ignore pause/seek errors when switching track
     }
-    const notes = isNight ? NIGHT_LULLABY : DAY_ARPEGGIO;
-    const freq = notes[ambientStep % notes.length];
-    ambientStep++;
-    const duck = isVoicePlaying ? 0.4 : 1;
-    playSoftFilteredTone(
-      freq,
-      isNight ? 1.55 : 0.95,
-      isNight ? "sine" : "triangle",
-      (isNight ? 0.026 : 0.03) * duck,
-      isNight ? 1100 : 1600,
-      0
-    );
-    if (ambientStep % 2 === 0) {
-      playSoftFilteredTone(freq * 0.5, isNight ? 1.7 : 1.0, "sine", 0.022 * duck, 800, 0.04);
+    currentBgmAudio = null;
+    currentBgmUrl = null;
+  }
+
+  let audio = bgmCache.get(url);
+  if (!audio) {
+    audio = new Audio(url);
+    audio.loop = true;
+    audio.preload = "auto";
+    bgmCache.set(url, audio);
+  }
+
+  currentBgmAudio = audio;
+  currentBgmUrl = url;
+  syncBgmVolume();
+
+  if (audio.paused) {
+    try {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        void playPromise.catch(() => {
+          // Will resume cleanly on next user interaction via unlockAudio()
+        });
+      }
+    } catch {
+      // Ignore autoplay restriction before user gesture
     }
-  }, intervalMs);
+  }
 }
 
 export function setAmbientMode(mode: AmbientMode): void {
   ambientMode = mode;
-  startAmbientLoopIfReady();
+  syncBgmPlayback();
 }
 
 export function unlockAudio(): void {
   const ctx = getCtx();
-  if (ctx) {
-    if (ctx.state === "running") {
-      startAmbientLoopIfReady();
-    } else {
-      void ctx.resume().then(() => startAmbientLoopIfReady()).catch(() => {});
-    }
+  if (ctx && ctx.state !== "running") {
+    void ctx.resume().catch(() => {});
   }
+  syncBgmPlayback();
 }
 
 export function stopVoice(): void {
@@ -190,7 +229,7 @@ export function stopVoice(): void {
     }
     currentVoiceAudio = null;
   }
-  isVoicePlaying = false;
+  setVoicePlaying(false);
 
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     try {
@@ -204,11 +243,7 @@ export function stopVoice(): void {
 export function setAudioPrefs(prefs: { musicEnabled: boolean; voiceEnabled: boolean }): void {
   musicPref = prefs.musicEnabled;
   voicePref = prefs.voiceEnabled;
-  if (!musicPref) {
-    stopAmbientLoop();
-  } else {
-    startAmbientLoopIfReady();
-  }
+  syncBgmPlayback();
   if (!voicePref) {
     stopVoice();
   }
@@ -557,17 +592,17 @@ function speakWithWebSpeech(text: string): void {
     utter.pitch = 1.0;
     utter.volume = 0.9;
     utter.onstart = () => {
-      isVoicePlaying = true;
+      setVoicePlaying(true);
     };
     utter.onend = () => {
-      isVoicePlaying = false;
+      setVoicePlaying(false);
     };
     utter.onerror = () => {
-      isVoicePlaying = false;
+      setVoicePlaying(false);
     };
     window.speechSynthesis.speak(utter);
   } catch {
-    isVoicePlaying = false;
+    setVoicePlaying(false);
   }
 }
 
@@ -588,7 +623,7 @@ export function speakId(text: string): void {
     const clearIfActive = () => {
       if (currentVoiceAudio === activeAudio) {
         currentVoiceAudio = null;
-        isVoicePlaying = false;
+        setVoicePlaying(false);
       }
     };
 
@@ -605,7 +640,7 @@ export function speakId(text: string): void {
     };
 
     currentVoiceAudio = activeAudio;
-    isVoicePlaying = true;
+    setVoicePlaying(true);
 
     try {
       const playPromise = activeAudio.play();

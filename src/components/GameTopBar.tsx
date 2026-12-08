@@ -19,7 +19,7 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
   stars,
   title,
   titleColor = "#FFFFFF",
-  titleShadow = "#0369A1",
+  titleShadow = "#1E1B4B",
   leftBadge,
   onBack,
   onOpenSettings,
@@ -92,7 +92,7 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
             fontSize: 21,
             color: titleColor,
             textAlign: "center",
-            textShadow: `2px 0 0 #FFFFFF, -2px 0 0 #FFFFFF, 0 2px 0 #FFFFFF, 0 -2px 0 #FFFFFF, 0 4px 0 ${titleShadow}`,
+            textShadow: `2px 0 0 ${titleShadow}, -2px 0 0 ${titleShadow}, 0 2px 0 ${titleShadow}, 0 -2px 0 ${titleShadow}, 1.5px 1.5px 0 ${titleShadow}, -1.5px 1.5px 0 ${titleShadow}, 1.5px -1.5px 0 ${titleShadow}, -1.5px -1.5px 0 ${titleShadow}, 0 4px 0 #1E1B4B`,
           }}
         >
           {title}

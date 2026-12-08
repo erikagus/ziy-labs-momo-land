@@ -10,6 +10,7 @@ export type ScreenId =
   | "count-fun"
   | "space-pop"
   | "coloring"
+  | "sticker-book"
   | "celebration"
   | "parent-gate"
   | "parent-corner";
@@ -29,6 +30,7 @@ export interface AppState {
   stars: number;
   unlockedLevel: number;
   completedLevels: number[];
+  unlockedStickers: string[];
   musicEnabled: boolean;
   voiceEnabled: boolean;
   lastGame: MiniGameId;

@@ -261,7 +261,7 @@ export const ColoringScreen: React.FC<ColoringScreenProps> = ({
       <GameTopBar
         stars={stars}
         title="MEWARNAI"
-        titleColor="#F43F5E"
+        titleColor="#FFFFFF"
         titleShadow="#9F1239"
         onBack={onBack}
         onOpenSettings={onOpenSettings}

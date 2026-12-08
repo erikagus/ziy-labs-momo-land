@@ -58,9 +58,9 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
       id: "tap-object",
       title: "TEBAK GAMBAR",
       tag: "KOSAKATA",
-      tagColor: "#B45309",
-      gradient: "linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)",
-      lip: "#B45309",
+      tagColor: "#92400E",
+      gradient: "linear-gradient(180deg, #F59E0B 0%, #D97706 100%)",
+      lip: "#92400E",
       voice: "Ayo tebak gambar!",
       preview: (
         <div
@@ -226,7 +226,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         stars={stars}
         title="PILIH GAME"
         titleColor="#FFE14D"
-        titleShadow="#047857"
+        titleShadow="#1E1B4B"
         onBack={onBack}
         onOpenSettings={onOpenSettings}
       />
@@ -262,6 +262,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
 
       {/* 3x2 Glossy Candy Game Cards */}
       <div
+        className="hide-scrollbar"
         style={{
           flex: 1,
           padding: "2px 16px 8px",
@@ -301,7 +302,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
                     lineHeight: "17px",
                     textAlign: "center",
                     color: "#FFFFFF",
-                    textShadow: `0 2.5px 0 ${tile.lip}`,
+                    textShadow: `1.5px 0 0 ${tile.lip}, -1.5px 0 0 ${tile.lip}, 0 1.5px 0 ${tile.lip}, 0 -1.5px 0 ${tile.lip}, 0 3px 0 ${tile.lip}`,
                     position: "relative",
                   }}
                 >

@@ -164,7 +164,7 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
         stars={stars}
         title="BERHITUNG"
         titleColor="#FFE14D"
-        titleShadow="#0369A1"
+        titleShadow="#1E1B4B"
         onBack={onBack}
         onOpenSettings={onOpenSettings}
       />

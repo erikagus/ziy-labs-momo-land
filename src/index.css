@@ -88,15 +88,15 @@ img {
   font-weight: 400;
   letter-spacing: 0.02em;
   text-shadow:
-    2px 0 0 #ffffff,
-    -2px 0 0 #ffffff,
-    0 2px 0 #ffffff,
-    0 -2px 0 #ffffff,
-    2px 2px 0 #ffffff,
-    -2px 2px 0 #ffffff,
-    2px -2px 0 #ffffff,
-    -2px -2px 0 #ffffff,
-    0 5px 0 rgba(45, 27, 78, 0.35);
+    2px 0 0 #1e1b4b,
+    -2px 0 0 #1e1b4b,
+    0 2px 0 #1e1b4b,
+    0 -2px 0 #1e1b4b,
+    1.5px 1.5px 0 #1e1b4b,
+    -1.5px 1.5px 0 #1e1b4b,
+    1.5px -1.5px 0 #1e1b4b,
+    -1.5px -1.5px 0 #1e1b4b,
+    0 4px 0 #1e1b4b;
 }
 
 .titan-sticker-lg {
@@ -104,21 +104,31 @@ img {
   font-weight: 400;
   letter-spacing: 0.02em;
   text-shadow:
-    3px 0 0 #ffffff,
-    -3px 0 0 #ffffff,
-    0 3px 0 #ffffff,
-    0 -3px 0 #ffffff,
-    2.5px 2.5px 0 #ffffff,
-    -2.5px 2.5px 0 #ffffff,
-    2.5px -2.5px 0 #ffffff,
-    -2.5px -2.5px 0 #ffffff,
-    0 7px 0 rgba(91, 33, 182, 0.45);
+    3px 0 0 #2d1b4e,
+    -3px 0 0 #2d1b4e,
+    0 3px 0 #2d1b4e,
+    0 -3px 0 #2d1b4e,
+    2.5px 2.5px 0 #2d1b4e,
+    -2.5px 2.5px 0 #2d1b4e,
+    2.5px -2.5px 0 #2d1b4e,
+    -2.5px -2.5px 0 #2d1b4e,
+    0 7px 0 #2d1b4e,
+    0 0 14px rgba(255, 255, 255, 0.72);
 }
 
 .titan-clean {
   font-family: var(--font-titan);
   font-weight: 400;
   letter-spacing: 0.02em;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .perspective-1000 {

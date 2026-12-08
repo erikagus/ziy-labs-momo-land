@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "cap:sync": "npm run build && npx cap sync android"
+    "test": "node --test tests/*.test.ts",
+    "cap:sync": "npm run build && npx cap sync android",
+    "preview": "vite preview"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.4",

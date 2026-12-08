@@ -1,11 +1,14 @@
 import { AppState, MiniGameId } from "../types";
+import { STICKERS } from "./stickers";
 
 const STORAGE_KEY = "ziy_momo_land_v2";
+const VALID_STICKER_IDS = new Set(STICKERS.map((s) => s.id));
 
 export const DEFAULT_APP_STATE: AppState = {
   stars: 10,
   unlockedLevel: 1,
   completedLevels: [],
+  unlockedStickers: [],
   musicEnabled: true,
   voiceEnabled: true,
   lastGame: "tap-object",
@@ -34,6 +37,15 @@ export function loadAppState(): AppState {
           : 1,
       completedLevels: Array.isArray(parsed.completedLevels)
         ? parsed.completedLevels.filter((n): n is number => typeof n === "number" && n >= 1 && n <= 10)
+        : [],
+      unlockedStickers: Array.isArray(parsed.unlockedStickers)
+        ? Array.from(
+            new Set(
+              parsed.unlockedStickers.filter(
+                (id): id is string => typeof id === "string" && VALID_STICKER_IDS.has(id)
+              )
+            )
+          )
         : [],
       musicEnabled: typeof parsed.musicEnabled === "boolean" ? parsed.musicEnabled : true,
       voiceEnabled: typeof parsed.voiceEnabled === "boolean" ? parsed.voiceEnabled : true,

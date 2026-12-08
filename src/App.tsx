@@ -16,17 +16,29 @@ import { ParentCornerScreen } from "./screens/ParentCornerScreen";
 import { ParentalGateScreen } from "./screens/ParentalGateScreen";
 import { SpacePopGame } from "./screens/SpacePopGame";
 import { SplashScreen } from "./screens/SplashScreen";
+import { StickerBookScreen } from "./screens/StickerBookScreen";
 import { TapObjectGame } from "./screens/TapObjectGame";
 import { AppState, MiniGameId, ScreenId } from "./types";
 import { initAds, maybeShowPromoInterstitial } from "./utils/ads";
-import { playWhoosh, setAmbientMode, setAudioPrefs } from "./utils/audio";
-import { loadAppState, saveAppState } from "./utils/storage";
+import { playWhoosh, setAmbientMode, setAudioPrefs, unlockAudio } from "./utils/audio";
+import { resolveScreenAmbientMode } from "./utils/bgmState";
+import {
+  canUnlockSticker,
+  isAllLevelsCompleted,
+  StickerDef,
+  unlockNextSticker,
+} from "./utils/stickers";
+import { DEFAULT_APP_STATE, loadAppState, saveAppState } from "./utils/storage";
 
 export const App: React.FC = () => {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const [screen, setScreen] = useState<ScreenId>("splash");
   const [returnScreen, setReturnScreen] = useState<ScreenId>("home");
   const [state, setState] = useState<AppState>(() => loadAppState());
+  const [lastAwardedStars, setLastAwardedStars] = useState(3);
+
+  const isGrandChampion = isAllLevelsCompleted(state.completedLevels);
+  const canOpenGift = canUnlockSticker(state.stars, state.unlockedStickers);
 
   useEffect(() => {
     saveAppState(state);
@@ -37,25 +49,25 @@ export const App: React.FC = () => {
   }, [state]);
 
   useEffect(() => {
-    const playScreens: ScreenId[] = [
-      "home",
-      "lesson-map",
-      "games-grid",
-      "tap-object",
-      "drag-habitat",
-      "match-card",
-      "odd-one-out",
-      "count-fun",
-      "space-pop",
-      "coloring",
-      "celebration",
-    ];
-    if (state.musicEnabled && playScreens.includes(screen)) {
-      setAmbientMode("day");
-    } else {
-      setAmbientMode("off");
-    }
+    setAmbientMode(resolveScreenAmbientMode(screen, state.musicEnabled));
   }, [screen, state.musicEnabled]);
+
+  useEffect(() => {
+    const handleFirstGesture = () => {
+      unlockAudio();
+    };
+    handleFirstGesture();
+    window.addEventListener("pointerdown", handleFirstGesture, { passive: true });
+    window.addEventListener("touchstart", handleFirstGesture, { passive: true });
+    window.addEventListener("click", handleFirstGesture, { passive: true });
+    window.addEventListener("keydown", handleFirstGesture, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("touchstart", handleFirstGesture);
+      window.removeEventListener("click", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+    };
+  }, []);
 
   useEffect(() => {
     void initAds();
@@ -100,6 +112,8 @@ export const App: React.FC = () => {
 
   const handleFinishGame = useCallback(
     (game: MiniGameId) => {
+      const reward = state.activeLevel === 10 ? 10 : 3;
+      setLastAwardedStars(reward);
       setState((prev) => {
         const level = prev.activeLevel;
         const completedLevels =
@@ -112,7 +126,7 @@ export const App: React.FC = () => {
 
         return {
           ...prev,
-          stars: prev.stars + 3,
+          stars: prev.stars + reward,
           lastGame: game,
           completedLevels,
           unlockedLevel,
@@ -120,8 +134,30 @@ export const App: React.FC = () => {
       });
       goScreen("celebration");
     },
-    [goScreen]
+    [goScreen, state.activeLevel]
   );
+
+  const handleUnlockSticker = useCallback((): StickerDef | null => {
+    const result = unlockNextSticker({
+      stars: state.stars,
+      unlockedStickers: state.unlockedStickers,
+    });
+    if (!result) return null;
+    setState((prev) => ({
+      ...prev,
+      stars: result.stars,
+      unlockedStickers: result.unlockedStickers,
+    }));
+    return result.unlocked;
+  }, [state.stars, state.unlockedStickers]);
+
+  const handleResetProgress = useCallback(() => {
+    setState((prev) => ({
+      ...DEFAULT_APP_STATE,
+      musicEnabled: prev.musicEnabled,
+      voiceEnabled: prev.voiceEnabled,
+    }));
+  }, []);
 
   const handleContinueFromCelebration = () => {
     void maybeShowPromoInterstitial("natural_break");
@@ -152,6 +188,9 @@ export const App: React.FC = () => {
           {screen === "home" && (
             <HomeHubScreen
               stars={state.stars}
+              unlockedStickersCount={state.unlockedStickers.length}
+              canOpenGift={canOpenGift}
+              isGrandChampion={isGrandChampion}
               onNavigate={(target) => {
                 if (target === "parent-gate") {
                   openParentGate("home");
@@ -177,7 +216,9 @@ export const App: React.FC = () => {
               stars={state.stars}
               unlockedLevel={state.unlockedLevel}
               completedLevels={state.completedLevels}
+              unlockedStickersCount={state.unlockedStickers.length}
               onStartLevel={(level, game) => launchGame(game, level)}
+              onOpenStickerBook={() => goScreen("sticker-book")}
               onBack={() => goScreen("home")}
               onOpenSettings={() => openParentGate("lesson-map")}
             />
@@ -276,10 +317,25 @@ export const App: React.FC = () => {
             />
           )}
 
+          {screen === "sticker-book" && (
+            <StickerBookScreen
+              stars={state.stars}
+              unlockedStickers={state.unlockedStickers}
+              onUnlockSticker={handleUnlockSticker}
+              onBack={() => goScreen("home")}
+              onPlayGames={() => goScreen("games-grid")}
+              onOpenSettings={() => openParentGate("sticker-book")}
+            />
+          )}
+
           {screen === "celebration" && (
             <CelebrationScreen
               completedLevel={state.activeLevel ?? 1}
               unlockedLevel={state.unlockedLevel}
+              isGrandChampion={isGrandChampion && (state.activeLevel === 10 || state.activeLevel === null)}
+              canOpenGift={canOpenGift}
+              bonusStars={lastAwardedStars}
+              onOpenStickerBook={() => goScreen("sticker-book")}
               onReplay={() => goScreen(state.lastGame)}
               onContinue={handleContinueFromCelebration}
             />
@@ -303,6 +359,9 @@ export const App: React.FC = () => {
 
           {screen === "parent-corner" && (
             <ParentCornerScreen
+              stars={state.stars}
+              completedLevels={state.completedLevels}
+              unlockedStickers={state.unlockedStickers}
               musicEnabled={state.musicEnabled}
               voiceEnabled={state.voiceEnabled}
               onToggleMusic={() =>
@@ -311,6 +370,7 @@ export const App: React.FC = () => {
               onToggleVoice={() =>
                 setState((prev) => ({ ...prev, voiceEnabled: !prev.voiceEnabled }))
               }
+              onResetProgress={handleResetProgress}
               onClose={() => goScreen(returnScreen)}
             />
           )}

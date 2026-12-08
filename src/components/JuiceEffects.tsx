@@ -193,18 +193,18 @@ export const FloatingStarPop: React.FC<{ burstKey: number; text?: string }> = ({
         gap: 6,
         padding: "8px 18px",
         borderRadius: 999,
-        background: "linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)",
+        background: "linear-gradient(180deg, #F59E0B 0%, #D97706 100%)",
         border: "3px solid #FFFFFF",
-        boxShadow: "0 5px 0 #B45309, 0 12px 24px rgba(0,0,0,0.22)",
+        boxShadow: "0 5px 0 #78350F, 0 12px 24px rgba(0,0,0,0.22)",
       }}
     >
-      <StarIcon size={22} color="#FFFFFF" strokeColor="#B45309" />
+      <StarIcon size={22} color="#FFFFFF" strokeColor="#78350F" />
       <span
         className="titan-clean"
         style={{
           fontSize: 20,
           color: "#FFFFFF",
-          textShadow: "0 2px 0 #B45309",
+          textShadow: "1.5px 0 0 #78350F, -1.5px 0 0 #78350F, 0 1.5px 0 #78350F, 0 -1.5px 0 #78350F, 0 2.5px 0 #78350F",
         }}
       >
         {text}
