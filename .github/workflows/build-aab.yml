@@ -6,11 +6,11 @@ on:
       version_code:
         description: "Android versionCode (integer, increment on every Play Store upload)"
         required: false
-        default: "5"
+        default: "6"
       version_name:
-        description: "Android versionName (e.g. 0.3.3)"
+        description: "Android versionName (e.g. 0.3.4)"
         required: false
-        default: "0.3.3"
+        default: "0.3.4"
 
 permissions:
   contents: read
@@ -73,8 +73,9 @@ jobs:
                   manifest.write_text(text, encoding="utf-8")
 
           # 2. MainActivity.java: instant WebView media autoplay + Android 15 safe-area insets
-          main_act = Path("android/app/src/main/java/id/ziylabs/momoland/MainActivity.java")
-          main_act.write_text("""package id.ziylabs.momoland;
+          main_act = Path("android/app/src/main/java/com/ziylabs/momoland/MainActivity.java")
+          main_act.parent.mkdir(parents=True, exist_ok=True)
+          main_act.write_text("""package com.ziylabs.momoland;
 
           import android.graphics.Color;
           import android.os.Bundle;
@@ -146,6 +147,7 @@ jobs:
           # 5. Patch android/app/build.gradle with versionCode, versionName & release signingConfig
           gradle_path = Path("android/app/build.gradle")
           gradle_text = gradle_path.read_text(encoding="utf-8")
+          assert "com.ziylabs.momoland" in gradle_text, "Expected package com.ziylabs.momoland in build.gradle"
           gradle_text = re.sub(r"versionCode\s+\d+", f"versionCode {version_code}", gradle_text, count=1)
           gradle_text = re.sub(r'versionName\s+"[^"]+"', f'versionName "{version_name}"', gradle_text, count=1)
 

@@ -57,8 +57,9 @@ jobs:
                   text = text.replace("<activity", "<activity android:screenOrientation=\"portrait\"", 1)
                   manifest.write_text(text, encoding="utf-8")
 
-          main_act = Path("android/app/src/main/java/id/ziylabs/momoland/MainActivity.java")
-          main_act.write_text("""package id.ziylabs.momoland;
+          main_act = Path("android/app/src/main/java/com/ziylabs/momoland/MainActivity.java")
+          main_act.parent.mkdir(parents=True, exist_ok=True)
+          main_act.write_text("""package com.ziylabs.momoland;
 
           import android.graphics.Color;
           import android.os.Bundle;

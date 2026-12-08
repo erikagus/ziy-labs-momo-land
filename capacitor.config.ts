@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "id.ziylabs.momoland",
+  appId: "com.ziylabs.momoland",
   appName: "Momo Land",
   webDir: "dist",
   android: {
