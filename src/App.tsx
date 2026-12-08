@@ -60,7 +60,9 @@ export const App: React.FC = () => {
   useEffect(() => {
     void initAds();
     if (Capacitor.isNativePlatform()) {
-      void StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+      void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+      void StatusBar.setBackgroundColor({ color: "#1E1B4B" }).catch(() => {});
+      void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
     }
   }, []);
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
@@ -38,27 +38,27 @@ function makeStars(count: number): StarSlot[] {
     3: [
       [25, 22],
       [75, 24],
-      [50, 50],
+      [50, 48],
     ],
     4: [
-      [24, 20],
-      [76, 20],
-      [28, 52],
-      [72, 52],
+      [24, 18],
+      [76, 18],
+      [26, 48],
+      [74, 48],
     ],
     5: [
-      [22, 18],
-      [78, 18],
-      [50, 36],
-      [24, 56],
-      [76, 56],
+      [22, 16],
+      [78, 16],
+      [50, 34],
+      [24, 52],
+      [76, 52],
     ],
   };
   return (presets[count] ?? presets[3]).map(([xPercent, yPercent], idx) => ({
     id: idx,
     xPercent,
     yPercent,
-    delay: idx * 0.25,
+    delay: idx * 0.2,
   }));
 }
 
@@ -74,21 +74,27 @@ export const SpacePopGame: React.FC<SpacePopGameProps> = ({
   const [launching, setLaunching] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
 
+  const poppedRef = useRef<Set<string>>(new Set());
+  const launchingRef = useRef(false);
+
   const targetCount = ROUND_STAR_COUNTS[roundIdx];
   const slots = makeStars(targetCount);
   const nextRemaining = slots.find((s) => !popped.includes(s.id));
   const showHint = useIdleHint(4500, !launching && Boolean(nextRemaining));
 
   useEffect(() => {
-    setPopped([]);
-    setLaunching(false);
-    if (roundIdx === 0) {
-      speakId("Ketuk semua bintang berkilau yuk!");
-    }
-  }, [roundIdx]);
+    speakId("Ketuk semua bintang berkilau yuk!");
+    return () => {
+      poppedRef.current.clear();
+      launchingRef.current = false;
+    };
+  }, []);
 
   const handlePopStar = (id: number) => {
-    if (launching || popped.includes(id)) return;
+    const key = `${roundIdx}-${id}`;
+    if (launchingRef.current || poppedRef.current.has(key)) return;
+    poppedRef.current.add(key);
+
     unlockAudio();
     void impactMedium();
 
@@ -104,6 +110,7 @@ export const SpacePopGame: React.FC<SpacePopGameProps> = ({
     }
 
     if (next.length >= targetCount) {
+      launchingRef.current = true;
       setLaunching(true);
       playWhoosh();
       playComboFanfare(roundIdx + 1);
@@ -120,6 +127,10 @@ export const SpacePopGame: React.FC<SpacePopGameProps> = ({
         if (isFinalRound) {
           onComplete();
         } else {
+          poppedRef.current.clear();
+          launchingRef.current = false;
+          setPopped([]);
+          setLaunching(false);
           setRoundIdx((r) => r + 1);
         }
       }, 1500);
@@ -127,7 +138,7 @@ export const SpacePopGame: React.FC<SpacePopGameProps> = ({
   };
 
   const fuelPct = Math.round((popped.length / targetCount) * 100);
-  const rocketLift = launching ? -230 : -Math.round((popped.length / targetCount) * 44);
+  const rocketLift = launching ? -235 : -Math.round((popped.length / targetCount) * 46);
 
   return (
     <div
@@ -170,10 +181,11 @@ export const SpacePopGame: React.FC<SpacePopGameProps> = ({
           }}
         >
           <motion.div
-            animate={{ width: `${Math.max(10, fuelPct)}%` }}
+            animate={{ width: `${fuelPct}%` }}
             transition={{ type: "spring", stiffness: 260, damping: 20 }}
             style={{
               height: "100%",
+              minWidth: fuelPct > 0 ? 12 : 0,
               borderRadius: 999,
               background: "linear-gradient(90deg, #FACC15 0%, #FB7185 100%)",
             }}
@@ -214,109 +226,132 @@ export const SpacePopGame: React.FC<SpacePopGameProps> = ({
         }}
       />
 
-      {/* Interactive Space Star Field + Launching Rocket */}
+      {/* Interactive Space Star Field + Natural Frame-Free Launching Rocket */}
       <div style={{ position: "relative", flex: 1, width: "100%", zIndex: 10 }}>
-        <AnimatePresence>
-          {slots.map((slot) => {
-            const isPopped = popped.includes(slot.id);
-            if (isPopped) return null;
+        {slots.map((slot) => {
+          const isPopped = popped.includes(slot.id);
 
-            return (
-              <motion.button
-                key={`${roundIdx}-${slot.id}`}
-                initial={{ scale: 0, rotate: -30 }}
-                animate={{
-                  scale: [1, 1.1, 1],
-                  y: [0, -10, 0],
-                  rotate: [-5, 5, -5],
-                }}
-                exit={{ scale: 1.7, opacity: 0, rotate: 28 }}
-                whileTap={{ scale: 0.8 }}
-                transition={{
-                  scale: { duration: 1.5, delay: slot.delay, repeat: Infinity },
-                  y: { duration: 2.2, delay: slot.delay, repeat: Infinity, ease: "easeInOut" },
-                  rotate: { duration: 2.8, delay: slot.delay, repeat: Infinity, ease: "easeInOut" },
-                }}
-                aria-label={`Bintang ${slot.id + 1}`}
-                onPointerDown={() => handlePopStar(slot.id)}
-                style={{
-                  position: "absolute",
-                  left: `${slot.xPercent}%`,
-                  top: `${slot.yPercent}%`,
-                  transform: "translate(-50%, -50%)",
-                  width: 92,
-                  height: 92,
-                  borderRadius: 999,
-                  backgroundColor: "#FEF08A",
-                  border: "4px solid #FFFFFF",
-                  boxShadow: "0 0 24px rgba(253, 224, 71, 0.75), 0 6px 0 #CA8A04",
-                  padding: 6,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <img
-                  src="./assets/art/quiz-bintang.png"
-                  alt="Bintang"
-                  style={{ width: "100%", height: "100%", borderRadius: 999, objectFit: "cover" }}
-                />
-              </motion.button>
-            );
-          })}
-        </AnimatePresence>
+          return (
+            <div
+              key={`${roundIdx}-${slot.id}`}
+              style={{
+                position: "absolute",
+                left: `${slot.xPercent}%`,
+                top: `${slot.yPercent}%`,
+                transform: "translate(-50%, -50%)",
+                width: 96,
+                height: 96,
+                pointerEvents: isPopped ? "none" : "auto",
+              }}
+            >
+              <AnimatePresence>
+                {!isPopped && (
+                  <motion.button
+                    key={`btn-${roundIdx}-${slot.id}`}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{
+                      scale: 1,
+                      opacity: 1,
+                      transition: { duration: 0.28, delay: slot.delay * 0.35 },
+                    }}
+                    exit={{
+                      scale: 1.45,
+                      opacity: 0,
+                      rotate: 22,
+                      transition: { duration: 0.22, ease: "easeOut" },
+                    }}
+                    whileTap={{ scale: 0.82 }}
+                    aria-label={`Bintang ${slot.id + 1}`}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      handlePopStar(slot.id);
+                    }}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      pointerEvents: "auto",
+                    }}
+                  >
+                    <motion.img
+                      src="./assets/art/bintang-space-cutout.png"
+                      alt="Bintang"
+                      animate={{
+                        y: [0, -8, 0],
+                        rotate: [-4, 4, -4],
+                        scale: [1, 1.07, 1],
+                      }}
+                      transition={{
+                        duration: 2.0,
+                        delay: slot.delay,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "contain",
+                        filter: "drop-shadow(0 0 14px rgba(253, 224, 71, 0.85))",
+                        pointerEvents: "none",
+                      }}
+                    />
+                  </motion.button>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
 
-        {/* Rising Glossy 3D Rocket */}
-        <motion.div
-          animate={{
-            y: rocketLift,
-            scale: launching ? [1, 1.12, 0.92] : 1,
-          }}
-          transition={{ type: "spring", stiffness: 160, damping: 14 }}
+        {/* Natural Frame-Free Rising 3D Rocket */}
+        <div
           style={{
             position: "absolute",
             left: "50%",
-            bottom: 14,
+            bottom: 8,
             transform: "translateX(-50%)",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
             pointerEvents: "none",
           }}
         >
-          <div
+          <motion.div
+            animate={{
+              y: rocketLift,
+              scale: launching ? [1, 1.12, 0.94] : 1,
+            }}
+            transition={{ type: "spring", stiffness: 160, damping: 14 }}
             style={{
-              width: 118,
-              height: 118,
-              borderRadius: 28,
-              backgroundColor: "rgba(255, 255, 255, 0.92)",
-              border: "4px solid #FDE047",
-              boxShadow: "0 0 28px rgba(250, 204, 21, 0.55), 0 8px 0 #4C1D95",
-              padding: 6,
-              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
             }}
           >
             <img
-              src="./assets/art/quiz-roket.png"
+              src="./assets/art/roket-space-cutout.png"
               alt="Roket Momo"
-              style={{ width: "100%", height: "100%", borderRadius: 20, objectFit: "cover" }}
-            />
-          </div>
-          {(popped.length > 0 || launching) && (
-            <motion.div
-              animate={{ scaleY: [0.9, 1.35, 0.9], opacity: [0.85, 1, 0.85] }}
-              transition={{ duration: 0.35, repeat: Infinity }}
               style={{
-                marginTop: -4,
-                width: 34,
-                height: launching ? 48 : 26,
-                borderRadius: "0 0 999px 999px",
-                background: "linear-gradient(180deg, #FDE047 0%, #F97316 55%, #EF4444 100%)",
-                boxShadow: "0 6px 18px rgba(249, 115, 22, 0.8)",
+                width: 132,
+                height: 132,
+                objectFit: "contain",
+                filter: "drop-shadow(0 10px 22px rgba(250, 204, 21, 0.45))",
               }}
             />
-          )}
-        </motion.div>
+            {(popped.length > 0 || launching) && (
+              <motion.div
+                animate={{ scaleY: [0.9, 1.4, 0.9], opacity: [0.75, 1, 0.75] }}
+                transition={{ duration: 0.32, repeat: Infinity }}
+                style={{
+                  marginTop: -12,
+                  width: 30,
+                  height: launching ? 48 : 22,
+                  borderRadius: "999px",
+                  background: "radial-gradient(circle at top, #FEF08A 0%, #F97316 60%, transparent 100%)",
+                  filter: "blur(2px)",
+                }}
+              />
+            )}
+          </motion.div>
+        </div>
 
         {nextRemaining && (
           <GhostHandHint

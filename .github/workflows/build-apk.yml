@@ -39,16 +39,47 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Lock portrait orientation in AndroidManifest.xml
+      - name: Lock portrait & Android safe-area insets
         run: |
           python3 -c '
           from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          if p.exists():
-              text = p.read_text(encoding="utf-8")
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              text = manifest.read_text(encoding="utf-8")
               if "screenOrientation" not in text and "<activity" in text:
                   text = text.replace("<activity", "<activity android:screenOrientation=\"portrait\"", 1)
-                  p.write_text(text, encoding="utf-8")
+                  manifest.write_text(text, encoding="utf-8")
+
+          main_act = Path("android/app/src/main/java/id/ziylabs/momoland/MainActivity.java")
+          main_act.write_text("""package id.ziylabs.momoland;
+
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.View;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  View root = findViewById(android.R.id.content);
+                  if (root != null) {
+                      root.setBackgroundColor(Color.parseColor("#1E1B4B"));
+                      ViewCompat.setOnApplyWindowInsetsListener(root, (v, windowInsets) -> {
+                          Insets insets = windowInsets.getInsets(
+                              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                          );
+                          v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+                          return WindowInsetsCompat.CONSUMED;
+                      });
+                      ViewCompat.requestApplyInsets(root);
+                  }
+              }
+          }
+          """, encoding="utf-8")
           '
 
       - name: Build Debug APK
