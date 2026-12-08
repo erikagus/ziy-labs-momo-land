@@ -42,7 +42,14 @@ jobs:
       - name: Lock portrait & Android safe-area insets
         run: |
           python3 -c '
+          import re
           from pathlib import Path
+          vars_file = Path("android/variables.gradle")
+          if vars_file.exists():
+              vt = vars_file.read_text(encoding="utf-8")
+              vt = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 24", vt)
+              vars_file.write_text(vt, encoding="utf-8")
+
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           if manifest.exists():
               text = manifest.read_text(encoding="utf-8")

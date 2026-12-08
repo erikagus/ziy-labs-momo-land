@@ -6,11 +6,11 @@ on:
       version_code:
         description: "Android versionCode (integer, increment on every Play Store upload)"
         required: false
-        default: "4"
+        default: "5"
       version_name:
-        description: "Android versionName (e.g. 0.3.2)"
+        description: "Android versionName (e.g. 0.3.3)"
         required: false
-        default: "0.3.2"
+        default: "0.3.3"
 
 permissions:
   contents: read
@@ -133,7 +133,17 @@ jobs:
               fg = icon_src.resize((fg_px, fg_px), Image.Resampling.LANCZOS)
               fg.save(out_dir / "ic_launcher_foreground.png", format="PNG")
 
-          # 4. Patch android/app/build.gradle with versionCode, versionName & release signingConfig
+          # 4. Patch android/variables.gradle minSdkVersion >= 24 (required by Google Play)
+          vars_path = Path("android/variables.gradle")
+          if vars_path.exists():
+              vtext = vars_path.read_text(encoding="utf-8")
+              vtext = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 24", vtext)
+              vars_path.write_text(vtext, encoding="utf-8")
+              print("=== android/variables.gradle ===")
+              print(vtext)
+              assert "minSdkVersion = 24" in vtext, "Failed to set minSdkVersion = 24"
+
+          # 5. Patch android/app/build.gradle with versionCode, versionName & release signingConfig
           gradle_path = Path("android/app/build.gradle")
           gradle_text = gradle_path.read_text(encoding="utf-8")
           gradle_text = re.sub(r"versionCode\s+\d+", f"versionCode {version_code}", gradle_text, count=1)
@@ -159,7 +169,7 @@ jobs:
               count=1,
           )
           gradle_path.write_text(gradle_text, encoding="utf-8")
-          print(f"Patched Gradle for versionCode={version_code}, versionName={version_name}")
+          print(f"Patched Gradle for versionCode={version_code}, versionName={version_name}, minSdkVersion=24")
           PY
 
       - name: Decode upload keystore
