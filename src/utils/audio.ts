@@ -20,6 +20,8 @@ let visibilityListenerAttached = false;
 const voiceCache = new Map<string, HTMLAudioElement>();
 let currentVoiceAudio: HTMLAudioElement | null = null;
 let isVoicePlaying = false;
+let pendingWelcomeLine: string | null = null;
+const OPENING_WELCOME_TEXT = "Selamat datang di Kerajaan Momo Land!";
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -217,6 +219,18 @@ export function unlockAudio(): void {
     void ctx.resume().catch(() => {});
   }
   syncBgmPlayback();
+  if (pendingWelcomeLine && voicePref) {
+    const line = pendingWelcomeLine;
+    pendingWelcomeLine = null;
+    speakId(line);
+  }
+}
+
+/** Plays the warm opening greeting immediately when entering home, or queues it for the first gesture if autoplay is blocked. */
+export function speakOpeningWelcome(): void {
+  if (!voicePref || typeof window === "undefined") return;
+  pendingWelcomeLine = null;
+  speakId(OPENING_WELCOME_TEXT);
 }
 
 export function stopVoice(): void {
@@ -657,6 +671,10 @@ export function speakId(text: string): void {
         void playPromise.catch((err: unknown) => {
           const name = err instanceof Error ? err.name : "";
           clearIfActive();
+          if (name === "NotAllowedError" && text === OPENING_WELCOME_TEXT) {
+            pendingWelcomeLine = text;
+            return;
+          }
           if (name !== "AbortError" && name !== "NotAllowedError") {
             speakWithWebSpeech(text);
           }

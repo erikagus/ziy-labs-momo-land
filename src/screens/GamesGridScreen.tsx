@@ -41,12 +41,13 @@ const WOOD_ROUND_BTN: React.CSSProperties = {
 const SCENE_BASE: React.CSSProperties = {
   position: "relative",
   width: "100%",
-  aspectRatio: "16 / 10",
+  height: 92,
   borderRadius: 11,
   overflow: "hidden",
   border: "2px solid #FDE68A",
   boxShadow: "inset 0 1px 4px rgba(120,53,15,0.14)",
   backgroundColor: "#E0F2FE",
+  flexShrink: 0,
 };
 
 export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
@@ -124,8 +125,8 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
             src="./assets/art/piko-island-tebak.png"
             alt="Piko"
             style={{
-              height: "88%",
-              width: "auto",
+              width: 74,
+              height: 74,
               objectFit: "contain",
               position: "relative",
               filter: "drop-shadow(0 4px 6px rgba(0,0,0,0.28))",
@@ -296,8 +297,8 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
             src="./assets/art/roket-space-cutout.png"
             alt="Roket"
             style={{
-              height: "88%",
-              width: "auto",
+              width: 72,
+              height: 72,
               objectFit: "contain",
               transform: "rotate(-10deg)",
               filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.35))",
@@ -369,8 +370,8 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
             src="./assets/art/animal-gajah.png"
             alt="Bayangan Gajah"
             style={{
-              height: "84%",
-              width: "auto",
+              width: 72,
+              height: 72,
               objectFit: "contain",
               filter: "brightness(0) drop-shadow(0 3px 6px rgba(0,0,0,0.28))",
             }}
@@ -663,207 +664,213 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
           overflowY: "auto",
           WebkitOverflowScrolling: "touch",
           padding: "16px 12px 18px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 18,
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+          columnGap: 12,
+          rowGap: 18,
+          alignContent: "start",
         }}
       >
-        {Array.from({ length: Math.ceil(tiles.length / 2) }, (_, r) => r * 2).map((rowStart) => (
-          <div key={rowStart} style={{ display: "flex", gap: 12, flexShrink: 0 }}>
-            {tiles.slice(rowStart, rowStart + 2).map((tile) => (
-              <motion.button
-                key={tile.id}
-                whileTap={{ scale: 0.94, y: 3 }}
-                onPointerDown={() => handleOpen(tile.id, tile.voice)}
-                aria-label={`Main ${tile.title}`}
+        {tiles.map((tile) => (
+          <motion.button
+            key={tile.id}
+            whileTap={{ scale: 0.94, y: 3 }}
+            onPointerDown={() => handleOpen(tile.id, tile.voice)}
+            aria-label={`Main ${tile.title}`}
+            style={{
+              position: "relative",
+              width: "100%",
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              padding: 0,
+              cursor: "pointer",
+            }}
+          >
+            {/* White Rounded Easel Board */}
+            <div
+              style={{
+                position: "relative",
+                width: "92%",
+                minWidth: 0,
+                backgroundColor: "#FFFFFF",
+                borderRadius: "18px 18px 8px 8px",
+                padding: "10px 9px 11px",
+                boxShadow: "0 4px 12px rgba(120, 53, 15, 0.14)",
+                border: "2px solid #FFFBEB",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 8,
+                overflow: "hidden",
+                zIndex: 2,
+              }}
+            >
+              {/* Diagonal Corner Ribbon for New Games */}
+              {tile.isNew && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 9,
+                    left: -24,
+                    width: 78,
+                    padding: "2px 0",
+                    transform: "rotate(-42deg)",
+                    background: "linear-gradient(180deg, #F59E0B 0%, #EA580C 100%)",
+                    boxShadow: "0 2px 4px rgba(120,53,15,0.28)",
+                    fontFamily: "var(--font-display)",
+                    fontWeight: 900,
+                    fontSize: 9,
+                    letterSpacing: "0.04em",
+                    color: "#FFFFFF",
+                    textAlign: "center",
+                    zIndex: 5,
+                  }}
+                >
+                  BARU!
+                </div>
+              )}
+
+              {/* Centered Dotted Title */}
+              <div
                 style={{
-                  position: "relative",
-                  flex: 1,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  padding: 0,
-                  cursor: "pointer",
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 900,
+                  fontSize: 13,
+                  lineHeight: "16px",
+                  color: "#7C3E12",
+                  textAlign: "center",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  maxWidth: "100%",
                 }}
               >
-                {/* White Rounded Easel Board */}
+                • {tile.title} •
+              </div>
+
+              {/* Layered 3D Mini-Scene Thumbnail */}
+              {tile.preview}
+
+              {/* Dual Glossy Pill Footer Row */}
+              <div style={{ display: "flex", gap: 6, width: "100%", minWidth: 0 }}>
                 <div
                   style={{
                     position: "relative",
-                    width: "92%",
-                    backgroundColor: "#FFFFFF",
-                    borderRadius: "18px 18px 8px 8px",
-                    padding: "10px 9px 11px",
-                    boxShadow: "0 4px 12px rgba(120, 53, 15, 0.14)",
-                    border: "2px solid #FFFBEB",
+                    flex: 1,
+                    minWidth: 0,
+                    height: 27,
+                    padding: "0 4px",
+                    borderRadius: 999,
+                    background: "linear-gradient(180deg, #60A5FA 0%, #3B82F6 100%)",
+                    boxShadow: "0 3px 0 #1D4ED8",
                     display: "flex",
-                    flexDirection: "column",
                     alignItems: "center",
-                    gap: 8,
+                    justifyContent: "center",
                     overflow: "hidden",
-                    zIndex: 2,
                   }}
                 >
-                  {/* Diagonal Corner Ribbon for New Games */}
-                  {tile.isNew && (
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: 9,
-                        left: -24,
-                        width: 78,
-                        padding: "2px 0",
-                        transform: "rotate(-42deg)",
-                        background: "linear-gradient(180deg, #F59E0B 0%, #EA580C 100%)",
-                        boxShadow: "0 2px 4px rgba(120,53,15,0.28)",
-                        fontFamily: "var(--font-display)",
-                        fontWeight: 900,
-                        fontSize: 9,
-                        letterSpacing: "0.04em",
-                        color: "#FFFFFF",
-                        textAlign: "center",
-                        zIndex: 5,
-                      }}
-                    >
-                      BARU!
-                    </div>
-                  )}
-
-                  {/* Centered Dotted Title */}
-                  <div
+                  <GlossBar insetX={8} top={2} height={5} opacity={0.42} />
+                  <span
                     style={{
                       fontFamily: "var(--font-display)",
                       fontWeight: 900,
-                      fontSize: 13,
-                      lineHeight: "16px",
-                      color: "#7C3E12",
-                      textAlign: "center",
+                      fontSize: 9.5,
+                      color: "#FFFFFF",
+                      letterSpacing: "0.02em",
                       whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      maxWidth: "100%",
+                      position: "relative",
                     }}
                   >
-                    • {tile.title} •
-                  </div>
-
-                  {/* 16:10 Layered 3D Mini-Scene Thumbnail */}
-                  {tile.preview}
-
-                  {/* Dual Glossy Pill Footer Row */}
-                  <div style={{ display: "flex", gap: 6, width: "100%" }}>
-                    <div
-                      style={{
-                        position: "relative",
-                        flex: 1,
-                        height: 27,
-                        borderRadius: 999,
-                        background: "linear-gradient(180deg, #60A5FA 0%, #3B82F6 100%)",
-                        boxShadow: "0 3px 0 #1D4ED8",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        overflow: "hidden",
-                      }}
-                    >
-                      <GlossBar insetX={8} top={2} height={5} opacity={0.42} />
-                      <span
-                        style={{
-                          fontFamily: "var(--font-display)",
-                          fontWeight: 900,
-                          fontSize: 9.5,
-                          color: "#FFFFFF",
-                          letterSpacing: "0.03em",
-                          position: "relative",
-                        }}
-                      >
-                        {tile.tag}
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        position: "relative",
-                        flex: 1,
-                        height: 27,
-                        borderRadius: 999,
-                        background: tile.isNew
-                          ? "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)"
-                          : "linear-gradient(180deg, #86EFAC 0%, #22C55E 100%)",
-                        boxShadow: tile.isNew ? "0 3px 0 #9F1239" : "0 3px 0 #15803D",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        overflow: "hidden",
-                      }}
-                    >
-                      <GlossBar insetX={8} top={2} height={5} opacity={0.42} />
-                      <span
-                        style={{
-                          fontFamily: "var(--font-display)",
-                          fontWeight: 900,
-                          fontSize: 10.5,
-                          color: "#FFFFFF",
-                          letterSpacing: "0.03em",
-                          textShadow: tile.isNew ? "0 1px 0 #881337" : "0 1px 0 #14532D",
-                          position: "relative",
-                        }}
-                      >
-                        MAIN
-                      </span>
-                    </div>
-                  </div>
+                    {tile.tag}
+                  </span>
                 </div>
 
-                {/* Chunky Wooden Shelf Stand */}
-                <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", marginTop: -2, zIndex: 1 }}>
-                  <div
+                <div
+                  style={{
+                    position: "relative",
+                    flex: 1,
+                    minWidth: 0,
+                    height: 27,
+                    padding: "0 4px",
+                    borderRadius: 999,
+                    background: tile.isNew
+                      ? "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)"
+                      : "linear-gradient(180deg, #86EFAC 0%, #22C55E 100%)",
+                    boxShadow: tile.isNew ? "0 3px 0 #9F1239" : "0 3px 0 #15803D",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                  }}
+                >
+                  <GlossBar insetX={8} top={2} height={5} opacity={0.42} />
+                  <span
                     style={{
-                      width: "100%",
-                      height: 8,
-                      borderRadius: "6px 6px 2px 2px",
-                      background: "linear-gradient(180deg, #F0A65B 0%, #D98236 100%)",
-                      border: "1.5px solid #9E4F16",
-                    }}
-                  />
-                  <div
-                    style={{
-                      width: "95%",
-                      height: 11,
-                      borderRadius: "0 0 6px 6px",
-                      background: "linear-gradient(180deg, #C66D28 0%, #9E4F16 100%)",
-                      boxShadow: "0 4px 8px rgba(120, 53, 15, 0.28)",
-                    }}
-                  />
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      width: "76%",
-                      marginTop: -1,
+                      fontFamily: "var(--font-display)",
+                      fontWeight: 900,
+                      fontSize: 10.5,
+                      color: "#FFFFFF",
+                      letterSpacing: "0.03em",
+                      whiteSpace: "nowrap",
+                      textShadow: tile.isNew ? "0 1px 0 #881337" : "0 1px 0 #14532D",
+                      position: "relative",
                     }}
                   >
-                    <div
-                      style={{
-                        width: 14,
-                        height: 6,
-                        borderRadius: "0 0 6px 6px",
-                        backgroundColor: "#7C3B10",
-                      }}
-                    />
-                    <div
-                      style={{
-                        width: 14,
-                        height: 6,
-                        borderRadius: "0 0 6px 6px",
-                        backgroundColor: "#7C3B10",
-                      }}
-                    />
-                  </div>
+                    MAIN
+                  </span>
                 </div>
-              </motion.button>
-            ))}
-          </div>
+              </div>
+            </div>
+
+            {/* Chunky Wooden Shelf Stand */}
+            <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", marginTop: -2, zIndex: 1 }}>
+              <div
+                style={{
+                  width: "100%",
+                  height: 8,
+                  borderRadius: "6px 6px 2px 2px",
+                  background: "linear-gradient(180deg, #F0A65B 0%, #D98236 100%)",
+                  border: "1.5px solid #9E4F16",
+                }}
+              />
+              <div
+                style={{
+                  width: "95%",
+                  height: 11,
+                  borderRadius: "0 0 6px 6px",
+                  background: "linear-gradient(180deg, #C66D28 0%, #9E4F16 100%)",
+                  boxShadow: "0 4px 8px rgba(120, 53, 15, 0.28)",
+                }}
+              />
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  width: "76%",
+                  marginTop: -1,
+                }}
+              >
+                <div
+                  style={{
+                    width: 14,
+                    height: 6,
+                    borderRadius: "0 0 6px 6px",
+                    backgroundColor: "#7C3B10",
+                  }}
+                />
+                <div
+                  style={{
+                    width: 14,
+                    height: 6,
+                    borderRadius: "0 0 6px 6px",
+                    backgroundColor: "#7C3B10",
+                  }}
+                />
+              </div>
+            </div>
+          </motion.button>
         ))}
       </div>
 

@@ -283,8 +283,8 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
           display: "flex",
           flexDirection: "column",
           justifyContent: "flex-end",
-          gap: 12,
-          padding: "18px 18px 10px",
+          gap: 10,
+          padding: "10px 18px 6px",
         }}
       >
         {[0, 2].map((rowStart) => (
@@ -303,8 +303,8 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                 style={{
                   position: "relative",
                   flex: 1,
-                  height: 152,
-                  borderRadius: 28,
+                  height: 132,
+                  borderRadius: 26,
                   background: island.gradient,
                   border: "4px solid #FFFFFF",
                   boxShadow: `0 7px 0 ${island.lip}, 0 12px 20px ${island.shadowRgba}`,
@@ -312,21 +312,21 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "flex-end",
-                  gap: 3,
-                  padding: "8px 8px 13px",
+                  gap: 2,
+                  padding: "6px 8px 10px",
                   overflow: "hidden",
                 }}
               >
-                <GlossBar insetX={16} top={5} height={11} opacity={0.42} />
+                <GlossBar insetX={16} top={5} height={10} opacity={0.42} />
                 <img
                   src={island.image}
                   alt={island.title}
-                  style={{ width: 92, height: 92, objectFit: "contain", position: "relative" }}
+                  style={{ width: 78, height: 78, objectFit: "contain", position: "relative" }}
                 />
                 <div
                   className="titan-clean"
                   style={{
-                    fontSize: 18,
+                    fontSize: 17,
                     color: "#FFFFFF",
                     textShadow: `0 2px 0 ${island.lip}`,
                     position: "relative",
@@ -340,8 +340,17 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
         ))}
       </div>
 
-      {/* Sugar-Block Primary Glossy CTA */}
-      <div style={{ position: "relative", zIndex: 14, padding: "4px 22px 22px" }}>
+      {/* Sugar-Block Primary Glossy CTA Stack: MULAI MAIN + PILIH GAME */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 14,
+          padding: "4px 22px 16px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 9,
+        }}
+      >
         <motion.button
           whileTap={{ scale: 0.93, y: 5 }}
           animate={{ scale: [1, 1.025, 1] }}
@@ -350,11 +359,11 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
           style={{
             position: "relative",
             width: "100%",
-            height: 60,
+            height: 54,
             borderRadius: 999,
             background: "linear-gradient(180deg, #38BDF8 0%, #0284C7 100%)",
             border: "4px solid #FFFFFF",
-            boxShadow: "0 7px 0 #0369A1, 0 14px 24px rgba(3, 105, 161, 0.35)",
+            boxShadow: "0 6px 0 #0369A1, 0 12px 22px rgba(3, 105, 161, 0.35)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -362,14 +371,14 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
             overflow: "hidden",
           }}
         >
-          <GlossBar insetX={22} top={5} height={12} opacity={0.45} />
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="white" style={{ position: "relative" }}>
+          <GlossBar insetX={22} top={5} height={11} opacity={0.45} />
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="white" style={{ position: "relative" }}>
             <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
           </svg>
           <span
             className="titan-clean"
             style={{
-              fontSize: 24,
+              fontSize: 22,
               color: "#FFFFFF",
               textShadow: "0 3px 0 #0369A1",
               position: "relative",
@@ -378,9 +387,47 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
             MULAI MAIN
           </span>
         </motion.button>
+
+        <motion.button
+          whileTap={{ scale: 0.94, y: 4 }}
+          onPointerDown={() => handleIslandTap("games-grid", "Kita main game seru yuk!")}
+          style={{
+            position: "relative",
+            width: "100%",
+            height: 48,
+            borderRadius: 999,
+            background: "linear-gradient(180deg, #FBBF24 0%, #D97706 100%)",
+            border: "3.5px solid #FFFFFF",
+            boxShadow: "0 5px 0 #92400E, 0 10px 18px rgba(146, 64, 14, 0.28)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 9,
+            overflow: "hidden",
+          }}
+        >
+          <GlossBar insetX={22} top={4} height={9} opacity={0.42} />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white" style={{ position: "relative" }}>
+            <rect x="3" y="3" width="8" height="8" rx="2.5" />
+            <rect x="13" y="3" width="8" height="8" rx="2.5" />
+            <rect x="3" y="13" width="8" height="8" rx="2.5" />
+            <rect x="13" y="13" width="8" height="8" rx="2.5" />
+          </svg>
+          <span
+            className="titan-clean"
+            style={{
+              fontSize: 19,
+              color: "#FFFFFF",
+              textShadow: "0 2.5px 0 #92400E",
+              position: "relative",
+            }}
+          >
+            PILIH GAME
+          </span>
+        </motion.button>
       </div>
 
-      <GhostHandHint visible={showHint} x="50%" y="89%" />
+      <GhostHandHint visible={showHint} x="50%" y="83%" />
     </div>
   );
 };

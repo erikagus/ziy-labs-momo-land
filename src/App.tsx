@@ -24,7 +24,7 @@ import { StickerBookScreen } from "./screens/StickerBookScreen";
 import { TapObjectGame } from "./screens/TapObjectGame";
 import { AppState, MiniGameId, ScreenId } from "./types";
 import { initAds, maybeShowPromoInterstitial } from "./utils/ads";
-import { playWhoosh, setAmbientMode, setAudioPrefs, unlockAudio } from "./utils/audio";
+import { playWhoosh, setAmbientMode, setAudioPrefs, speakOpeningWelcome, unlockAudio } from "./utils/audio";
 import { resolveScreenAmbientMode } from "./utils/bgmState";
 import {
   TOTAL_LEVELS,
@@ -55,6 +55,7 @@ function isMiniGameId(id: ScreenId): id is MiniGameId {
 
 export const App: React.FC = () => {
   const shellRef = useRef<HTMLDivElement | null>(null);
+  const hasPlayedOpeningRef = useRef(false);
   const [screen, setScreen] = useState<ScreenId>("splash");
   const [returnScreen, setReturnScreen] = useState<ScreenId>("home");
   const [state, setState] = useState<AppState>(() => loadAppState());
@@ -73,6 +74,10 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     setAmbientMode(resolveScreenAmbientMode(screen, state.musicEnabled));
+    if (screen === "home" && !hasPlayedOpeningRef.current) {
+      hasPlayedOpeningRef.current = true;
+      speakOpeningWelcome();
+    }
   }, [screen, state.musicEnabled]);
 
   useEffect(() => {
