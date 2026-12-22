@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   COLOR_PALETTE,
+  HABITAT_ANIMALS,
   RAINBOW_NOTES,
   RAINBOW_SONGS,
   SILHOUETTE_ITEMS,
@@ -11,6 +12,7 @@ import {
   buildPatternRounds,
   buildShadowMatchRounds,
   getLevelStarDisplay,
+  pickHabitatAnimals,
 } from "../src/utils/gameLogic.ts";
 import { DEFAULT_APP_STATE, parseAppState } from "../src/utils/storage.ts";
 import { VOICE_CLIPS, normalizeVoiceKey } from "../src/utils/voiceManifest.ts";
@@ -120,6 +122,13 @@ describe("color-pop round generator", () => {
 });
 
 describe("shadow-match round generator", () => {
+  it("includes all 15 transparent silhouette assets including the 3 new animals", () => {
+    assert.equal(SILHOUETTE_ITEMS.length, 15);
+    for (const id of ["dino", "elephant", "octopus"] as const) {
+      assert.ok(SILHOUETTE_ITEMS.includes(id), `Expected ${id} in SILHOUETTE_ITEMS`);
+    }
+  });
+
   it("builds 5 and 6 rounds strictly from transparent silhouette assets", () => {
     const allowed = new Set<string>(SILHOUETTE_ITEMS);
     for (const count of [5, 6]) {
@@ -139,6 +148,21 @@ describe("shadow-match round generator", () => {
         }
       }
     }
+  });
+});
+
+describe("habitat animals pool", () => {
+  it("defines 7 balanced animals (4 forest, 3 ocean) and picks 4 unique balanced animals", () => {
+    assert.equal(HABITAT_ANIMALS.length, 7);
+    assert.equal(HABITAT_ANIMALS.filter((a) => a.habitat === "forest").length, 4);
+    assert.equal(HABITAT_ANIMALS.filter((a) => a.habitat === "ocean").length, 3);
+
+    const picked = pickHabitatAnimals();
+    assert.equal(picked.length, 4);
+    const ids = new Set(picked.map((a) => a.id));
+    assert.equal(ids.size, 4);
+    assert.equal(picked.filter((a) => a.habitat === "forest").length, 2);
+    assert.equal(picked.filter((a) => a.habitat === "ocean").length, 2);
   });
 });
 

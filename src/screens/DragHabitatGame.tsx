@@ -1,10 +1,19 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, PanInfo } from "framer-motion";
 import { ArtItemId, ItemArt } from "../components/GameIllustrations";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
 import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
-import { playBoing, playComboFanfare, playPropSurprise, playSplash, speakId, unlockAudio } from "../utils/audio";
+import {
+  playBoing,
+  playComboFanfare,
+  playPropSurprise,
+  playSplash,
+  playSquishPop,
+  speakId,
+  unlockAudio,
+} from "../utils/audio";
+import { HabitatAnimalDef, HabitatId, pickHabitatAnimals } from "../utils/gameLogic";
 import { impactLight, notifySuccess } from "../utils/haptics";
 
 interface DragHabitatGameProps {
@@ -15,20 +24,7 @@ interface DragHabitatGameProps {
   onComplete: () => void;
 }
 
-type HabitatId = "forest" | "ocean";
-
-interface AnimalCard {
-  id: ArtItemId;
-  name: string;
-  habitat: HabitatId;
-}
-
-const ANIMALS: AnimalCard[] = [
-  { id: "monkey", name: "Monyet", habitat: "forest" },
-  { id: "fish", name: "Ikan", habitat: "ocean" },
-  { id: "penguin", name: "Penguin", habitat: "ocean" },
-  { id: "bird", name: "Burung", habitat: "forest" },
-];
+const VOICED_ANIMALS: ReadonlySet<string> = new Set(["monkey", "fish", "penguin", "bird"]);
 
 export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
   stars,
@@ -37,6 +33,7 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
   onOpenSettings,
   onComplete,
 }) => {
+  const animals = useMemo(() => pickHabitatAnimals(), []);
   const forestRef = useRef<HTMLButtonElement | null>(null);
   const oceanRef = useRef<HTMLButtonElement | null>(null);
 
@@ -49,7 +46,7 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
     speakId("Yuk antar hewan ke rumahnya!");
   }, []);
 
-  const placeAnimal = (animal: AnimalCard, target: HabitatId) => {
+  const placeAnimal = (animal: HabitatAnimalDef, target: HabitatId) => {
     unlockAudio();
     if (animal.habitat === target) {
       const nextPlaced = { ...placed, [animal.id]: target };
@@ -73,7 +70,7 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
       };
       speakId(habitatVoiceMap[animal.id] ?? "Yey! Hebat banget!");
 
-      if (Object.keys(nextPlaced).length >= ANIMALS.length) {
+      if (Object.keys(nextPlaced).length >= animals.length) {
         window.setTimeout(onComplete, 1300);
       }
     } else {
@@ -85,7 +82,7 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
     }
   };
 
-  const handleDragEnd = (animal: AnimalCard, info: PanInfo) => {
+  const handleDragEnd = (animal: HabitatAnimalDef, info: PanInfo) => {
     const px = info.point.x;
     const py = info.point.y;
 
@@ -106,14 +103,14 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
       speakId(habitat === "forest" ? "Ini rumah hutan yang sejuk!" : "Ini rumah laut yang biru!");
       return;
     }
-    const animal = ANIMALS.find((a) => a.id === selectedId);
+    const animal = animals.find((a) => a.id === selectedId);
     if (animal) {
       placeAnimal(animal, habitat);
     }
   };
 
   const renderPlacedBadges = (habitat: HabitatId) => {
-    const list = ANIMALS.filter((a) => placed[a.id] === habitat);
+    const list = animals.filter((a) => placed[a.id] === habitat);
     if (list.length === 0) return null;
     return (
       <div
@@ -276,7 +273,7 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
         >
           {[0, 2].map((rowStart) => (
             <div key={rowStart} style={{ display: "flex", gap: 12, flex: 1 }}>
-              {ANIMALS.slice(rowStart, rowStart + 2).map((animal) => {
+              {animals.slice(rowStart, rowStart + 2).map((animal) => {
                 const isPlaced = Boolean(placed[animal.id]);
                 const isSelected = selectedId === animal.id;
                 const isWrong = wrongId === animal.id;
@@ -305,9 +302,12 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
                         animate={isWrong ? { x: [-9, 9, -6, 6, 0] } : { x: 0 }}
                         onTap={() => {
                           unlockAudio();
+                          playSquishPop();
                           void impactLight();
                           setSelectedId(animal.id);
-                          speakId(animal.name);
+                          if (VOICED_ANIMALS.has(animal.id)) {
+                            speakId(animal.name);
+                          }
                         }}
                         onDragEnd={(_e, info) => handleDragEnd(animal, info)}
                         style={{

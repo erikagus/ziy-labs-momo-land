@@ -122,6 +122,9 @@ export const SILHOUETTE_ITEMS = [
   "fish",
   "penguin",
   "bird",
+  "dino",
+  "elephant",
+  "octopus",
   "crown",
   "giftbox",
   "basket",
@@ -133,6 +136,36 @@ export const SILHOUETTE_ITEMS = [
 ] as const;
 
 export type SilhouetteItemId = (typeof SILHOUETTE_ITEMS)[number];
+
+export type HabitatId = "forest" | "ocean";
+
+export interface HabitatAnimalDef {
+  id: "monkey" | "bird" | "dino" | "elephant" | "fish" | "penguin" | "octopus";
+  name: string;
+  habitat: HabitatId;
+}
+
+export const HABITAT_ANIMALS: readonly HabitatAnimalDef[] = [
+  { id: "monkey", name: "Monyet", habitat: "forest" },
+  { id: "bird", name: "Burung", habitat: "forest" },
+  { id: "dino", name: "Dino", habitat: "forest" },
+  { id: "elephant", name: "Gajah", habitat: "forest" },
+  { id: "fish", name: "Ikan", habitat: "ocean" },
+  { id: "penguin", name: "Penguin", habitat: "ocean" },
+  { id: "octopus", name: "Gurita", habitat: "ocean" },
+];
+
+export function pickHabitatAnimals(rng: () => number = Math.random): HabitatAnimalDef[] {
+  const forest = shuffleWithRng(
+    HABITAT_ANIMALS.filter((a) => a.habitat === "forest"),
+    rng
+  ).slice(0, 2);
+  const ocean = shuffleWithRng(
+    HABITAT_ANIMALS.filter((a) => a.habitat === "ocean"),
+    rng
+  ).slice(0, 2);
+  return shuffleWithRng([...forest, ...ocean], rng);
+}
 
 export interface ShadowMatchRound {
   target: SilhouetteItemId;

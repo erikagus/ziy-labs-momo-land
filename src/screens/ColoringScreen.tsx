@@ -14,12 +14,15 @@ interface ColoringScreenProps {
   onComplete: () => void;
 }
 
-type TemplateId = "robot" | "rocket" | "momo";
+type TemplateId = "robot" | "rocket" | "momo" | "dino" | "castle" | "submarine";
 
 const TEMPLATES: { id: TemplateId; label: string; src: string; voice: string }[] = [
   { id: "robot", label: "Robot", src: "./assets/art/coloring-robot.png", voice: "Ayo warnai Robot lucu!" },
   { id: "rocket", label: "Roket", src: "./assets/art/coloring-rocket.png", voice: "Ayo warnai Roket keren!" },
   { id: "momo", label: "Momo", src: "./assets/art/coloring-momo.png", voice: "Ayo warnai Momo!" },
+  { id: "dino", label: "Dino", src: "./assets/art/coloring-dino.png", voice: "Ayo mewarnai bareng Lulu!" },
+  { id: "castle", label: "Kastil", src: "./assets/art/coloring-castle.png", voice: "Ayo mewarnai bareng Lulu!" },
+  { id: "submarine", label: "Kapal", src: "./assets/art/coloring-submarine.png", voice: "Ayo mewarnai bareng Lulu!" },
 ];
 
 const CRAYONS = [
@@ -278,6 +281,7 @@ export const ColoringScreen: React.FC<ColoringScreenProps> = ({
         }}
       >
         <div
+          className="hide-scrollbar"
           style={{
             display: "flex",
             gap: 4,
@@ -285,6 +289,10 @@ export const ColoringScreen: React.FC<ColoringScreenProps> = ({
             borderRadius: 999,
             backgroundColor: "#FEF3C7",
             border: "2px solid #FDE68A",
+            overflowX: "auto",
+            minWidth: 0,
+            flex: 1,
+            WebkitOverflowScrolling: "touch",
           }}
         >
           {TEMPLATES.map((item) => {
@@ -308,6 +316,8 @@ export const ColoringScreen: React.FC<ColoringScreenProps> = ({
                   fontFamily: "var(--font-display)",
                   fontSize: 12,
                   fontWeight: 900,
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
                 }}
               >
                 {item.label}

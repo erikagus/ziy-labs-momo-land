@@ -259,7 +259,7 @@ const LEVELS: LevelNode[] = [
     world: 3,
     game: "shadow-match",
     gameTitle: "Juara Pulau Dino",
-    previewImg: "./assets/dev-kit/hat-dino.png",
+    previewImg: "./assets/art/animal-dino.png",
     gradient: "linear-gradient(180deg, #FDE047 0%, #EA580C 100%)",
     lip: "#9A3412",
     textOutline: "#7C2D12",
@@ -637,9 +637,8 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
               left: 0,
               right: 0,
               height: 720,
-              backgroundColor: "#059669",
-              backgroundImage:
-                'linear-gradient(180deg, rgba(6,95,70,0.48) 0%, rgba(16,185,129,0.28) 52%, rgba(245,158,11,0.34) 100%), url("./assets/bg-world-map.jpg")',
+              backgroundColor: "#4ADE80",
+              backgroundImage: 'url("./assets/art/bg-dino-island.png")',
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}

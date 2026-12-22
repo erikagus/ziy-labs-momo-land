@@ -24,6 +24,9 @@ export type ArtItemId =
   | "fish"
   | "penguin"
   | "bird"
+  | "dino"
+  | "elephant"
+  | "octopus"
   | "momo-portrait"
   | "koko-portrait"
   | "lulu-portrait"
@@ -60,6 +63,9 @@ export const ART_REGISTRY: Record<ArtItemId, ArtAssetMeta> = {
   fish: { src: "./assets/art/animal-ikan.png", label: "Ikan", wellBg: "#FFFFFF", cover: false },
   penguin: { src: "./assets/art/animal-penguin.png", label: "Penguin", wellBg: "#FFFFFF", cover: false },
   bird: { src: "./assets/art/animal-burung.png", label: "Burung", wellBg: "#FFFFFF", cover: false },
+  dino: { src: "./assets/art/animal-dino.png", label: "Dino", wellBg: "#ECFDF5", cover: false },
+  elephant: { src: "./assets/art/animal-gajah.png", label: "Gajah", wellBg: "#EFF6FF", cover: false },
+  octopus: { src: "./assets/art/animal-gurita.png", label: "Gurita", wellBg: "#FFF1F2", cover: false },
   momo: { src: "./assets/art/momo-island-belajar.png", label: "Momo", cover: false },
   koko: { src: "./assets/art/koko-island-main.png", label: "Koko", cover: false },
   lulu: { src: "./assets/art/lulu-island-mewarnai.png", label: "Lulu", cover: false },
