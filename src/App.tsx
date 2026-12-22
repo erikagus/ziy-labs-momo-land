@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { TapSparkleLayer } from "./components/JuiceEffects";
 import { CelebrationScreen } from "./screens/CelebrationScreen";
+import { ColorPopGame } from "./screens/ColorPopGame";
 import { ColoringScreen } from "./screens/ColoringScreen";
 import { CountFunGame } from "./screens/CountFunGame";
 import { DragHabitatGame } from "./screens/DragHabitatGame";
@@ -14,6 +15,9 @@ import { MatchCardGame } from "./screens/MatchCardGame";
 import { OddOneOutGame } from "./screens/OddOneOutGame";
 import { ParentCornerScreen } from "./screens/ParentCornerScreen";
 import { ParentalGateScreen } from "./screens/ParentalGateScreen";
+import { PatternTrainGame } from "./screens/PatternTrainGame";
+import { PianoRainbowGame } from "./screens/PianoRainbowGame";
+import { ShadowMatchGame } from "./screens/ShadowMatchGame";
 import { SpacePopGame } from "./screens/SpacePopGame";
 import { SplashScreen } from "./screens/SplashScreen";
 import { StickerBookScreen } from "./screens/StickerBookScreen";
@@ -23,12 +27,31 @@ import { initAds, maybeShowPromoInterstitial } from "./utils/ads";
 import { playWhoosh, setAmbientMode, setAudioPrefs, unlockAudio } from "./utils/audio";
 import { resolveScreenAmbientMode } from "./utils/bgmState";
 import {
+  TOTAL_LEVELS,
   canUnlockSticker,
   isAllLevelsCompleted,
   StickerDef,
   unlockNextSticker,
 } from "./utils/stickers";
 import { DEFAULT_APP_STATE, loadAppState, saveAppState } from "./utils/storage";
+
+const MINI_GAME_IDS: ReadonlySet<string> = new Set([
+  "tap-object",
+  "drag-habitat",
+  "match-card",
+  "odd-one-out",
+  "count-fun",
+  "space-pop",
+  "coloring",
+  "color-pop",
+  "shadow-match",
+  "pattern-train",
+  "piano-rainbow",
+]);
+
+function isMiniGameId(id: ScreenId): id is MiniGameId {
+  return MINI_GAME_IDS.has(id);
+}
 
 export const App: React.FC = () => {
   const shellRef = useRef<HTMLDivElement | null>(null);
@@ -112,7 +135,7 @@ export const App: React.FC = () => {
 
   const handleFinishGame = useCallback(
     (game: MiniGameId) => {
-      const reward = state.activeLevel === 10 ? 10 : 3;
+      const reward = state.activeLevel === TOTAL_LEVELS ? 10 : 3;
       setLastAwardedStars(reward);
       setState((prev) => {
         const level = prev.activeLevel;
@@ -121,7 +144,7 @@ export const App: React.FC = () => {
             ? [...prev.completedLevels, level]
             : prev.completedLevels;
         const unlockedLevel = level
-          ? Math.min(10, Math.max(prev.unlockedLevel, level + 1))
+          ? Math.min(TOTAL_LEVELS, Math.max(prev.unlockedLevel, level + 1))
           : prev.unlockedLevel;
 
         return {
@@ -194,15 +217,7 @@ export const App: React.FC = () => {
               onNavigate={(target) => {
                 if (target === "parent-gate") {
                   openParentGate("home");
-                } else if (
-                  target === "tap-object" ||
-                  target === "drag-habitat" ||
-                  target === "match-card" ||
-                  target === "odd-one-out" ||
-                  target === "count-fun" ||
-                  target === "space-pop" ||
-                  target === "coloring"
-                ) {
+                } else if (isMiniGameId(target)) {
                   launchGame(target, null);
                 } else {
                   goScreen(target);
@@ -228,15 +243,7 @@ export const App: React.FC = () => {
             <GamesGridScreen
               stars={state.stars}
               onSelectScreen={(target) => {
-                if (
-                  target === "tap-object" ||
-                  target === "drag-habitat" ||
-                  target === "match-card" ||
-                  target === "odd-one-out" ||
-                  target === "count-fun" ||
-                  target === "space-pop" ||
-                  target === "coloring"
-                ) {
+                if (isMiniGameId(target)) {
                   launchGame(target, null);
                 } else {
                   goScreen(target);
@@ -250,6 +257,7 @@ export const App: React.FC = () => {
           {screen === "tap-object" && (
             <TapObjectGame
               stars={state.stars}
+              level={state.activeLevel}
               onAddStars={addStars}
               onBack={() => goScreen(state.activeLevel ? "lesson-map" : "games-grid")}
               onOpenSettings={() => openParentGate("tap-object")}
@@ -280,6 +288,7 @@ export const App: React.FC = () => {
           {screen === "odd-one-out" && (
             <OddOneOutGame
               stars={state.stars}
+              level={state.activeLevel}
               onAddStars={addStars}
               onBack={() => goScreen(state.activeLevel ? "lesson-map" : "games-grid")}
               onOpenSettings={() => openParentGate("odd-one-out")}
@@ -290,6 +299,7 @@ export const App: React.FC = () => {
           {screen === "count-fun" && (
             <CountFunGame
               stars={state.stars}
+              level={state.activeLevel}
               onAddStars={addStars}
               onBack={() => goScreen(state.activeLevel ? "lesson-map" : "games-grid")}
               onOpenSettings={() => openParentGate("count-fun")}
@@ -317,6 +327,47 @@ export const App: React.FC = () => {
             />
           )}
 
+          {screen === "color-pop" && (
+            <ColorPopGame
+              stars={state.stars}
+              onAddStars={addStars}
+              onBack={() => goScreen(state.activeLevel ? "lesson-map" : "games-grid")}
+              onOpenSettings={() => openParentGate("color-pop")}
+              onComplete={() => handleFinishGame("color-pop")}
+            />
+          )}
+
+          {screen === "shadow-match" && (
+            <ShadowMatchGame
+              stars={state.stars}
+              level={state.activeLevel}
+              onAddStars={addStars}
+              onBack={() => goScreen(state.activeLevel ? "lesson-map" : "games-grid")}
+              onOpenSettings={() => openParentGate("shadow-match")}
+              onComplete={() => handleFinishGame("shadow-match")}
+            />
+          )}
+
+          {screen === "pattern-train" && (
+            <PatternTrainGame
+              stars={state.stars}
+              onAddStars={addStars}
+              onBack={() => goScreen(state.activeLevel ? "lesson-map" : "games-grid")}
+              onOpenSettings={() => openParentGate("pattern-train")}
+              onComplete={() => handleFinishGame("pattern-train")}
+            />
+          )}
+
+          {screen === "piano-rainbow" && (
+            <PianoRainbowGame
+              stars={state.stars}
+              onAddStars={addStars}
+              onBack={() => goScreen(state.activeLevel ? "lesson-map" : "games-grid")}
+              onOpenSettings={() => openParentGate("piano-rainbow")}
+              onComplete={() => handleFinishGame("piano-rainbow")}
+            />
+          )}
+
           {screen === "sticker-book" && (
             <StickerBookScreen
               stars={state.stars}
@@ -332,7 +383,9 @@ export const App: React.FC = () => {
             <CelebrationScreen
               completedLevel={state.activeLevel ?? 1}
               unlockedLevel={state.unlockedLevel}
-              isGrandChampion={isGrandChampion && (state.activeLevel === 10 || state.activeLevel === null)}
+              isGrandChampion={
+                isGrandChampion && (state.activeLevel === TOTAL_LEVELS || state.activeLevel === null)
+              }
               canOpenGift={canOpenGift}
               bonusStars={lastAwardedStars}
               onOpenStickerBook={() => goScreen("sticker-book")}

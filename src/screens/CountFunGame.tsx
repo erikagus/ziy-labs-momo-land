@@ -18,6 +18,7 @@ import { impactLight, notifySuccess } from "../utils/haptics";
 
 interface CountFunGameProps {
   stars: number;
+  level?: number | null;
   onAddStars: (delta: number) => void;
   onBack: () => void;
   onOpenSettings: () => void;
@@ -40,6 +41,7 @@ const COUNT_ITEMS: ArtItemId[] = [
   "icecream",
   "ball",
 ];
+const SPACE_COUNT_ITEMS: ArtItemId[] = ["star", "rocket", "sun", "crown", "balloon"];
 
 const CHOICE_GRADIENTS = [
   { grad: "linear-gradient(180deg, #60A5FA 0%, #2563EB 100%)", lip: "#1E3A8A" },
@@ -56,9 +58,10 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
-function buildRounds(): CountRound[] {
+function buildRounds(isSpaceTheme: boolean): CountRound[] {
   const counts = shuffle([1, 2, 3, 4, 5]);
-  const items = shuffle(COUNT_ITEMS).slice(0, 5);
+  const pool = isSpaceTheme ? SPACE_COUNT_ITEMS : COUNT_ITEMS;
+  const items = shuffle(pool).slice(0, 5);
 
   return counts.map((targetCount, idx) => {
     const distractors = shuffle([1, 2, 3, 4, 5].filter((n) => n !== targetCount)).slice(0, 2);
@@ -73,12 +76,14 @@ function buildRounds(): CountRound[] {
 
 export const CountFunGame: React.FC<CountFunGameProps> = ({
   stars,
+  level = null,
   onAddStars,
   onBack,
   onOpenSettings,
   onComplete,
 }) => {
-  const rounds = useMemo(() => buildRounds(), []);
+  const isSpaceTheme = level === 9;
+  const rounds = useMemo(() => buildRounds(isSpaceTheme), [isSpaceTheme]);
   const [roundIdx, setRoundIdx] = useState(0);
   const [countedIdx, setCountedIdx] = useState<number[]>([]);
   const [solved, setSolved] = useState(false);
@@ -148,8 +153,10 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        backgroundColor: "#38BDF8",
-        backgroundImage: 'url("./assets/art/bg-count-orchard.png")',
+        backgroundColor: isSpaceTheme ? "#4C1D95" : "#38BDF8",
+        backgroundImage: isSpaceTheme
+          ? 'url("./assets/art/bg-space-galaxy.png")'
+          : 'url("./assets/art/bg-count-orchard.png")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",
@@ -162,9 +169,9 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
 
       <GameTopBar
         stars={stars}
-        title="BERHITUNG"
+        title={isSpaceTheme ? "HITUNG BINTANG" : "BERHITUNG"}
         titleColor="#FFE14D"
-        titleShadow="#1E1B4B"
+        titleShadow={isSpaceTheme ? "#3B0764" : "#1E1B4B"}
         onBack={onBack}
         onOpenSettings={onOpenSettings}
       />
@@ -177,7 +184,7 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
             height: 22,
             padding: 3,
             borderRadius: 999,
-            backgroundColor: "#0369A1",
+            backgroundColor: isSpaceTheme ? "#3B0764" : "#0369A1",
             border: "3px solid #FFFFFF",
             boxShadow: "0 3px 0 rgba(0,0,0,0.18)",
             overflow: "hidden",
@@ -220,7 +227,7 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
 
       <GamePromptBanner
         text={`Hitung ${label}nya!`}
-        theme="cream"
+        theme={isSpaceTheme ? "lavender" : "cream"}
         onSpeak={() => {
           unlockAudio();
           speakId("Ayo hitung ada berapa gambarnya!");
@@ -242,7 +249,9 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
             borderRadius: 30,
             backgroundColor: "rgba(255, 255, 255, 0.94)",
             border: "4px solid #FFFFFF",
-            boxShadow: "0 8px 0 #0284C7, 0 14px 24px rgba(18, 21, 31, 0.16)",
+            boxShadow: isSpaceTheme
+              ? "0 8px 0 #4C1D95, 0 14px 24px rgba(18, 21, 31, 0.28)"
+              : "0 8px 0 #0284C7, 0 14px 24px rgba(18, 21, 31, 0.16)",
             padding: 18,
             display: "flex",
             flexWrap: "wrap",

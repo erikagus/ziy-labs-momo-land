@@ -36,6 +36,10 @@ describe("bgmState", () => {
     assert.equal(resolveScreenAmbientMode("home", true), "day");
     assert.equal(resolveScreenAmbientMode("sticker-book", true), "day");
     assert.equal(resolveScreenAmbientMode("lesson-map", true), "day");
+    assert.equal(resolveScreenAmbientMode("color-pop", true), "day");
+    assert.equal(resolveScreenAmbientMode("shadow-match", true), "day");
+    assert.equal(resolveScreenAmbientMode("pattern-train", true), "day");
+    assert.equal(resolveScreenAmbientMode("piano-rainbow", true), "off");
     assert.equal(resolveScreenAmbientMode("splash", true), "day");
     assert.equal(resolveScreenAmbientMode("parent-gate", true), "off");
     assert.equal(resolveScreenAmbientMode("parent-corner", true), "off");

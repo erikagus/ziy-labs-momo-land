@@ -200,6 +200,134 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         </div>
       ),
     },
+    {
+      id: "color-pop",
+      title: "BALON WARNA",
+      tag: "WARNA",
+      tagColor: "#9F1239",
+      gradient: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)",
+      lip: "#9F1239",
+      voice: "Ayo main balon warna!",
+      preview: (
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+            padding: 6,
+            borderRadius: 16,
+            backgroundColor: "rgba(255,255,255,0.24)",
+          }}
+        >
+          <img
+            src="./assets/dev-kit/balloon-coral.png"
+            alt="Balon Merah"
+            style={{ width: 42, height: 44, objectFit: "contain" }}
+          />
+          <img
+            src="./assets/dev-kit/balloon-yellow.png"
+            alt="Balon Kuning"
+            style={{ width: 42, height: 44, objectFit: "contain" }}
+          />
+        </div>
+      ),
+    },
+    {
+      id: "shadow-match",
+      title: "TEBAK BAYANGAN",
+      tag: "SILUET",
+      tagColor: "#312E81",
+      gradient: "linear-gradient(180deg, #818CF8 0%, #4F46E5 100%)",
+      lip: "#312E81",
+      voice: "Ayo tebak bayangan!",
+      preview: (
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+            padding: 6,
+            borderRadius: 16,
+            backgroundColor: "rgba(255,255,255,0.24)",
+          }}
+        >
+          <img
+            src="./assets/art/animal-penguin.png"
+            alt="Bayangan"
+            style={{ width: 42, height: 42, objectFit: "contain", filter: "brightness(0)" }}
+          />
+          <img
+            src="./assets/art/animal-penguin.png"
+            alt="Penguin"
+            style={{ width: 42, height: 42, objectFit: "contain" }}
+          />
+        </div>
+      ),
+    },
+    {
+      id: "pattern-train",
+      title: "KERETA POLA",
+      tag: "POLA",
+      tagColor: "#92400E",
+      gradient: "linear-gradient(180deg, #FBBF24 0%, #D97706 100%)",
+      lip: "#92400E",
+      voice: "Ayo lengkapi kereta pola!",
+      preview: (
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+            padding: 6,
+            borderRadius: 16,
+            backgroundColor: "rgba(255,255,255,0.24)",
+          }}
+        >
+          <img
+            src="./assets/art/quiz-kereta.png"
+            alt="Kereta"
+            style={{ width: 42, height: 42, borderRadius: 10, border: "2px solid #FFFFFF", objectFit: "cover" }}
+          />
+          <img
+            src="./assets/art/quiz-apel.png"
+            alt="Apel"
+            style={{ width: 42, height: 42, borderRadius: 10, border: "2px solid #FFFFFF", objectFit: "cover" }}
+          />
+        </div>
+      ),
+    },
+    {
+      id: "piano-rainbow",
+      title: "PIANO PELANGI",
+      tag: "MUSIK",
+      tagColor: "#065F46",
+      gradient: "linear-gradient(180deg, #34D399 0%, #059669 100%)",
+      lip: "#064E3B",
+      voice: "Ayo main piano pelangi!",
+      preview: (
+        <div
+          style={{
+            display: "flex",
+            gap: 5,
+            padding: 6,
+            borderRadius: 16,
+            backgroundColor: "rgba(255,255,255,0.24)",
+            alignItems: "flex-end",
+            height: 54,
+          }}
+        >
+          {["#FB7185", "#FB923C", "#FACC15", "#4ADE80", "#38BDF8", "#C084FC"].map((c, i) => (
+            <div
+              key={c}
+              style={{
+                width: 11,
+                height: 40 - i * 4,
+                borderRadius: 4,
+                backgroundColor: c,
+                border: "1.5px solid #FFFFFF",
+              }}
+            />
+          ))}
+        </div>
+      ),
+    },
   ];
 
   const handleOpen = (screenId: ScreenId, voice: string) => {
@@ -255,7 +383,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
               color: "#FFFFFF",
             }}
           >
-            7 GAME GRATIS TERBUKA!
+            11 GAME GRATIS TERBUKA!
           </span>
         </div>
       </div>
@@ -272,8 +400,8 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
           overflowY: "auto",
         }}
       >
-        {[0, 2, 4].map((rowStart) => (
-          <div key={rowStart} style={{ display: "flex", gap: 12, flex: 1, minHeight: 154 }}>
+        {Array.from({ length: Math.ceil(tiles.length / 2) }, (_, rowIdx) => rowIdx * 2).map((rowStart) => (
+          <div key={rowStart} style={{ display: "flex", gap: 12, flexShrink: 0, minHeight: 146 }}>
             {tiles.slice(rowStart, rowStart + 2).map((tile) => (
               <motion.button
                 key={tile.id}
@@ -407,7 +535,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
               position: "relative",
             }}
           >
-            PETA 10 LEVEL
+            PETA 15 LEVEL
           </span>
         </motion.button>
       </div>

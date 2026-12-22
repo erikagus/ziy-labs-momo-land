@@ -21,6 +21,9 @@ const PLAY_SCREENS: ReadonlySet<string> = new Set([
   "count-fun",
   "space-pop",
   "coloring",
+  "color-pop",
+  "shadow-match",
+  "pattern-train",
   "sticker-book",
   "celebration",
 ]);

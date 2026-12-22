@@ -1,5 +1,5 @@
 export const STICKER_COST = 15;
-export const TOTAL_LEVELS = 10;
+export const TOTAL_LEVELS = 15;
 
 export type StickerTier = "Manis" | "Ajaib" | "Legendaris";
 

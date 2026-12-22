@@ -11,6 +11,7 @@ import { impactLight, notifySuccess } from "../utils/haptics";
 
 interface TapObjectGameProps {
   stars: number;
+  level?: number | null;
   onAddStars: (delta: number) => void;
   onBack: () => void;
   onOpenSettings: () => void;
@@ -109,18 +110,35 @@ const ALL_QUIZ_ITEMS: ArtItemId[] = [
   "bird",
 ];
 
-function buildRounds(): RoundData[] {
-  const chosenPools = [THEME_POOLS[0], THEME_POOLS[1], THEME_POOLS[2], THEME_POOLS[3], THEME_POOLS[Math.floor(Math.random() * THEME_POOLS.length)]];
+function buildRounds(isSuper: boolean): RoundData[] {
+  const chosenPools = isSuper
+    ? [
+        THEME_POOLS[0],
+        THEME_POOLS[1],
+        THEME_POOLS[2],
+        THEME_POOLS[3],
+        THEME_POOLS[Math.floor(Math.random() * THEME_POOLS.length)],
+        THEME_POOLS[Math.floor(Math.random() * THEME_POOLS.length)],
+      ]
+    : [
+        THEME_POOLS[0],
+        THEME_POOLS[1],
+        THEME_POOLS[2],
+        THEME_POOLS[3],
+        THEME_POOLS[Math.floor(Math.random() * THEME_POOLS.length)],
+      ];
   const usedTargets = new Set<ArtItemId>();
 
   return chosenPools.map((pool) => {
-    const availTargets = pool.items.filter((i) => !usedTargets.has(i));
+    const availTargets = (isSuper ? ALL_QUIZ_ITEMS : pool.items).filter((i) => !usedTargets.has(i));
     const target = availTargets[Math.floor(Math.random() * availTargets.length)] ?? pool.items[0];
     usedTargets.add(target);
 
     const samePoolDistractors = shuffle(pool.items.filter((i) => i !== target));
     const extraDistractors = shuffle(ALL_QUIZ_ITEMS.filter((i) => i !== target && !samePoolDistractors.includes(i)));
-    const distractors = [...samePoolDistractors, ...extraDistractors].slice(0, 3);
+    const distractors = isSuper
+      ? extraDistractors.slice(0, 3)
+      : [...samePoolDistractors, ...extraDistractors].slice(0, 3);
     const options = shuffle([target, ...distractors]);
 
     return {
@@ -141,12 +159,14 @@ const PILL_PALETTES = [
 
 export const TapObjectGame: React.FC<TapObjectGameProps> = ({
   stars,
+  level = null,
   onAddStars,
   onBack,
   onOpenSettings,
   onComplete,
 }) => {
-  const rounds = useMemo(() => buildRounds(), []);
+  const isSuper = level === 8;
+  const rounds = useMemo(() => buildRounds(isSuper), [isSuper]);
   const [roundIdx, setRoundIdx] = useState(0);
   const [solved, setSolved] = useState(false);
   const [wrongId, setWrongId] = useState<ArtItemId | null>(null);
@@ -218,7 +238,14 @@ export const TapObjectGame: React.FC<TapObjectGameProps> = ({
       <ConfettiBurst triggerKey={burstKey} count={24} originY="52%" />
       <FloatingStarPop burstKey={burstKey} text="+2" />
 
-      <GameTopBar stars={stars} onBack={onBack} onOpenSettings={onOpenSettings} />
+      <GameTopBar
+        stars={stars}
+        title={isSuper ? "TEBAK SUPER" : undefined}
+        titleColor={isSuper ? "#FFE14D" : undefined}
+        titleShadow={isSuper ? "#3B0764" : undefined}
+        onBack={onBack}
+        onOpenSettings={onOpenSettings}
+      />
 
       {/* Sugar Rush Progress Bar */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 20px 8px", zIndex: 15 }}>

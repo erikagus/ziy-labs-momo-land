@@ -10,6 +10,10 @@ export type ScreenId =
   | "count-fun"
   | "space-pop"
   | "coloring"
+  | "color-pop"
+  | "shadow-match"
+  | "pattern-train"
+  | "piano-rainbow"
   | "sticker-book"
   | "celebration"
   | "parent-gate"
@@ -22,7 +26,11 @@ export type MiniGameId =
   | "odd-one-out"
   | "count-fun"
   | "space-pop"
-  | "coloring";
+  | "coloring"
+  | "color-pop"
+  | "shadow-match"
+  | "pattern-train"
+  | "piano-rainbow";
 
 export type CharacterId = "momo" | "koko" | "lulu" | "piko";
 

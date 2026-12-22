@@ -550,6 +550,15 @@ export function playWaterRipple(xNorm: number): void {
 }
 
 const XYLOPHONE_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0];
+const RAINBOW_PIANO_SCALE = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77];
+
+export function playRainbowNote(noteIndex: number): void {
+  const safeIdx = Math.max(0, Math.min(RAINBOW_PIANO_SCALE.length - 1, noteIndex));
+  const freq = RAINBOW_PIANO_SCALE[safeIdx];
+  playNoiseBurst(0.016, "bandpass", 2600, 0.06, 0);
+  playSoftFilteredTone(freq, 0.48, "triangle", 0.22, 3200, 0);
+  playSoftFilteredTone(freq * 2, 0.24, "sine", 0.07, 4000, 0.015);
+}
 
 export function playXylophoneNote(keyIndex: number, character: CharacterId): void {
   const baseFreq = XYLOPHONE_SCALE[keyIndex % XYLOPHONE_SCALE.length];

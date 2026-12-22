@@ -613,7 +613,7 @@ export const ParentCornerScreen: React.FC<ParentCornerScreenProps> = ({
                 Edisi Promo · 100% Gratis Penuh
               </span>
               <span style={{ fontFamily: "var(--font-parent)", fontSize: 11.5, fontWeight: 600, color: "#92400E" }}>
-                Semua 7 game, 10 level &amp; 12 stiker terbuka tanpa biaya.
+                Semua 11 game, 15 level &amp; 12 stiker terbuka tanpa biaya.
               </span>
             </div>
           </div>
@@ -689,7 +689,7 @@ export const ParentCornerScreen: React.FC<ParentCornerScreenProps> = ({
                   Update Gratis Berkala
                 </span>
                 <span style={{ fontFamily: "var(--font-parent)", fontSize: 11, color: "#64748B" }}>
-                  Dunia 3 (Pulau Dino) sedang disiapkan untuk si kecil!
+                  Dunia 3 (Pulau Dino) kini terbuka dengan 4 mini-game baru!
                 </span>
               </div>
             </div>
@@ -783,7 +783,7 @@ export const ParentCornerScreen: React.FC<ParentCornerScreenProps> = ({
                 color: "#475569",
               }}
             >
-              Ziy Labs · Momo Land v0.3.2
+              Ziy Labs · Momo Land v0.4.0
             </span>
           </div>
         </div>

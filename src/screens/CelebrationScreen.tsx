@@ -128,7 +128,7 @@ export const CelebrationScreen: React.FC<CelebrationScreenProps> = ({
             color: "#064E3B",
           }}
         >
-          {isGrandChampion ? "Semua 10 Level Selesai!" : `Level ${completedLevel} Selesai!`}
+          {isGrandChampion ? "Semua 15 Level Selesai!" : `Level ${completedLevel} Selesai!`}
         </div>
       </div>
 

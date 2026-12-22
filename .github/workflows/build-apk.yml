@@ -13,10 +13,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: "npm"
 
       - name: Setup Java 21
@@ -31,19 +31,22 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Build web assets & sync Capacitor Android
+      - name: Run unit tests, build web assets & sync Capacitor Android
         run: |
+          npm test
           npm run build
           if [ ! -d android ]; then
             npx cap add android
           fi
           npx cap sync android
 
-      - name: Lock portrait & Android safe-area insets
+      - name: Lock portrait, launcher icons & Android safe-area insets
         run: |
+          python3 -m pip install --quiet pillow
           python3 -c '
           import re
           from pathlib import Path
+          from PIL import Image, ImageDraw
           vars_file = Path("android/variables.gradle")
           if vars_file.exists():
               vt = vars_file.read_text(encoding="utf-8")
@@ -58,6 +61,31 @@ jobs:
               if "screenOrientation" not in text and "<activity" in text:
                   text = text.replace("<activity", "<activity android:screenOrientation=\"portrait\"", 1)
                   manifest.write_text(text, encoding="utf-8")
+
+          icon_src = Image.open("public/assets/art/app-icon-1024.png").convert("RGBA")
+          res_dir = Path("android/app/src/main/res")
+          densities = {
+              "mipmap-mdpi": (48, 108),
+              "mipmap-hdpi": (72, 162),
+              "mipmap-xhdpi": (96, 216),
+              "mipmap-xxhdpi": (144, 324),
+              "mipmap-xxxhdpi": (192, 432),
+          }
+          for folder, (sq_px, fg_px) in densities.items():
+              out_dir = res_dir / folder
+              if not out_dir.exists():
+                  continue
+              sq = icon_src.resize((sq_px, sq_px), Image.Resampling.LANCZOS)
+              sq.save(out_dir / "ic_launcher.png", format="PNG")
+
+              mask = Image.new("L", (sq_px, sq_px), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, sq_px - 1, sq_px - 1), fill=255)
+              rnd = Image.new("RGBA", (sq_px, sq_px), (0, 0, 0, 0))
+              rnd.paste(sq, (0, 0), mask)
+              rnd.save(out_dir / "ic_launcher_round.png", format="PNG")
+
+              fg = icon_src.resize((fg_px, fg_px), Image.Resampling.LANCZOS)
+              fg.save(out_dir / "ic_launcher_foreground.png", format="PNG")
 
           main_act = Path("android/app/src/main/java/com/ziylabs/momoland/MainActivity.java")
           main_act.parent.mkdir(parents=True, exist_ok=True)

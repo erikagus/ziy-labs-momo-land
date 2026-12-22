@@ -52,10 +52,17 @@ describe("stickers & endgame progress", () => {
     assert.equal(unlockNextSticker({ stars: 10, unlockedStickers: [] }, 0), null);
   });
 
-  it("detects when all 10 unique levels are completed", () => {
-    assert.equal(TOTAL_LEVELS, 10);
-    assert.equal(isAllLevelsCompleted([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), true);
-    assert.equal(isAllLevelsCompleted([1, 1, 2, 3, 4, 5, 6, 7, 8, 9]), false);
+  it("detects when all 15 unique levels are completed", () => {
+    assert.equal(TOTAL_LEVELS, 15);
+    assert.equal(
+      isAllLevelsCompleted([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
+      true
+    );
+    assert.equal(isAllLevelsCompleted([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), false);
+    assert.equal(
+      isAllLevelsCompleted([1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
+      false
+    );
     assert.equal(isAllLevelsCompleted([1, 2, 3]), false);
   });
 
@@ -67,8 +74,8 @@ describe("stickers & endgame progress", () => {
     });
     assert.deepEqual(summary, {
       completedCount: 5,
-      totalLevels: 10,
-      completionPercent: 50,
+      totalLevels: 15,
+      completionPercent: 33,
       stickerCount: 2,
       totalStickers: 12,
       isGrandChampion: false,

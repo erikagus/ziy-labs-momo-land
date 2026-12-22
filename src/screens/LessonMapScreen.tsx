@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameTopBar } from "../components/GameTopBar";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
-import { GiftIcon, LockIcon, StarIcon } from "../components/Icons";
+import { CrownIcon, GiftIcon, StarIcon } from "../components/Icons";
 import { ConfettiBurst, GlossBar } from "../components/JuiceEffects";
 import { MiniGameId } from "../types";
 import {
@@ -16,8 +16,9 @@ import {
   speakId,
   unlockAudio,
 } from "../utils/audio";
+import { getLevelStarDisplay } from "../utils/gameLogic";
 import { impactLight, impactMedium } from "../utils/haptics";
-import { STICKERS } from "../utils/stickers";
+import { STICKERS, TOTAL_LEVELS } from "../utils/stickers";
 
 interface LessonMapScreenProps {
   stars: number;
@@ -30,9 +31,11 @@ interface LessonMapScreenProps {
   onOpenSettings: () => void;
 }
 
+type WorldNum = 1 | 2 | 3;
+
 interface LevelNode {
   level: number;
-  world: 1 | 2;
+  world: WorldNum;
   game: MiniGameId;
   gameTitle: string;
   previewImg: string;
@@ -56,8 +59,14 @@ interface WorldToy {
   onToyTap: () => void;
 }
 
-const MAP_HEIGHT = 1420;
-const WORLD3_HEADER_HEIGHT = 190;
+const MAP_HEIGHT = 2120;
+const TOP_HEADER_HEIGHT = 132;
+
+const WORLD_META: Record<WorldNum, { label: string; shortLabel: string; accent: string; lip: string }> = {
+  1: { label: "DUNIA 1 · PULAU PELANGI", shortLabel: "Pelangi 1–5", accent: "#15803D", lip: "#14532D" },
+  2: { label: "DUNIA 2 · ANGKASA AJAIB", shortLabel: "Angkasa 6–10", accent: "#6D28D9", lip: "#4C1D95" },
+  3: { label: "DUNIA 3 · PULAU DINO", shortLabel: "Dino 11–15", accent: "#047857", lip: "#064E3B" },
+};
 
 const LEVELS: LevelNode[] = [
   // Dunia 1 · Pulau Pelangi (Lv 1 bawah -> Lv 5)
@@ -71,7 +80,7 @@ const LEVELS: LevelNode[] = [
     lip: "#14532D",
     textOutline: "#14532D",
     xPercent: 52,
-    yPx: 1270,
+    yPx: 1970,
     voice: "Level satu, Tebak Gambar!",
   },
   {
@@ -84,7 +93,7 @@ const LEVELS: LevelNode[] = [
     lip: "#115E59",
     textOutline: "#134E4A",
     xPercent: 72,
-    yPx: 1150,
+    yPx: 1850,
     voice: "Level dua, Cari yang Beda!",
   },
   {
@@ -97,7 +106,7 @@ const LEVELS: LevelNode[] = [
     lip: "#0369A1",
     textOutline: "#0C4A6E",
     xPercent: 28,
-    yPx: 1030,
+    yPx: 1730,
     voice: "Level tiga, Rumah Hewan!",
   },
   {
@@ -110,7 +119,7 @@ const LEVELS: LevelNode[] = [
     lip: "#9A3412",
     textOutline: "#7C2D12",
     xPercent: 72,
-    yPx: 910,
+    yPx: 1610,
     voice: "Level empat, Berhitung Ceria!",
   },
   {
@@ -123,10 +132,10 @@ const LEVELS: LevelNode[] = [
     lip: "#9D174D",
     textOutline: "#831843",
     xPercent: 34,
-    yPx: 790,
+    yPx: 1490,
     voice: "Level lima, Mewarnai!",
   },
-  // Dunia 2 · Angkasa Ajaib (Lv 6 -> Lv 10 atas)
+  // Dunia 2 · Angkasa Ajaib (Lv 6 -> Lv 10)
   {
     level: 6,
     world: 2,
@@ -137,7 +146,7 @@ const LEVELS: LevelNode[] = [
     lip: "#4C1D95",
     textOutline: "#3B0764",
     xPercent: 58,
-    yPx: 580,
+    yPx: 1280,
     voice: "Level enam, Roket Angkasa!",
   },
   {
@@ -150,7 +159,7 @@ const LEVELS: LevelNode[] = [
     lip: "#9A3412",
     textOutline: "#7C2D12",
     xPercent: 28,
-    yPx: 465,
+    yPx: 1165,
     voice: "Level tujuh, Cocokkan Kartu!",
   },
   {
@@ -163,7 +172,7 @@ const LEVELS: LevelNode[] = [
     lip: "#0369A1",
     textOutline: "#0C4A6E",
     xPercent: 72,
-    yPx: 350,
+    yPx: 1050,
     voice: "Level delapan, Tebak Gambar Super!",
   },
   {
@@ -176,7 +185,7 @@ const LEVELS: LevelNode[] = [
     lip: "#9D174D",
     textOutline: "#831843",
     xPercent: 28,
-    yPx: 235,
+    yPx: 935,
     voice: "Level sembilan, Berhitung Bintang!",
   },
   {
@@ -189,8 +198,74 @@ const LEVELS: LevelNode[] = [
     lip: "#92400E",
     textOutline: "#78350F",
     xPercent: 64,
-    yPx: 125,
+    yPx: 825,
     voice: "Level sepuluh, Kastil Juara!",
+  },
+  // Dunia 3 · Pulau Dino (Lv 11 -> Lv 15 atas)
+  {
+    level: 11,
+    world: 3,
+    game: "color-pop",
+    gameTitle: "Balon Warna",
+    previewImg: "./assets/dev-kit/balloon-coral.png",
+    gradient: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)",
+    lip: "#9F1239",
+    textOutline: "#881337",
+    xPercent: 34,
+    yPx: 560,
+    voice: "Ayo main balon warna!",
+  },
+  {
+    level: 12,
+    world: 3,
+    game: "shadow-match",
+    gameTitle: "Tebak Bayangan",
+    previewImg: "./assets/art/animal-penguin.png",
+    gradient: "linear-gradient(180deg, #818CF8 0%, #4F46E5 100%)",
+    lip: "#312E81",
+    textOutline: "#1E1B4B",
+    xPercent: 72,
+    yPx: 450,
+    voice: "Ayo tebak bayangan!",
+  },
+  {
+    level: 13,
+    world: 3,
+    game: "pattern-train",
+    gameTitle: "Kereta Pola",
+    previewImg: "./assets/art/quiz-kereta.png",
+    gradient: "linear-gradient(180deg, #FBBF24 0%, #D97706 100%)",
+    lip: "#92400E",
+    textOutline: "#78350F",
+    xPercent: 28,
+    yPx: 340,
+    voice: "Ayo lengkapi kereta pola!",
+  },
+  {
+    level: 14,
+    world: 3,
+    game: "piano-rainbow",
+    gameTitle: "Piano Pelangi",
+    previewImg: "./assets/art/quiz-pelangi.png",
+    gradient: "linear-gradient(180deg, #34D399 0%, #059669 100%)",
+    lip: "#064E3B",
+    textOutline: "#064E3B",
+    xPercent: 72,
+    yPx: 230,
+    voice: "Ayo main piano pelangi!",
+  },
+  {
+    level: 15,
+    world: 3,
+    game: "shadow-match",
+    gameTitle: "Juara Pulau Dino",
+    previewImg: "./assets/dev-kit/hat-dino.png",
+    gradient: "linear-gradient(180deg, #FDE047 0%, #EA580C 100%)",
+    lip: "#9A3412",
+    textOutline: "#7C2D12",
+    xPercent: 50,
+    yPx: 115,
+    voice: "Hore! Tantangan terakhir di Pulau Dino!",
   },
 ];
 
@@ -204,9 +279,11 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
   onBack,
   onOpenSettings,
 }) => {
-  const defaultFocus = Math.min(10, Math.max(1, unlockedLevel));
+  const defaultFocus = Math.min(TOTAL_LEVELS, Math.max(1, unlockedLevel));
   const [selectedLevel, setSelectedLevel] = useState<number>(defaultFocus);
-  const [viewingSpace, setViewingSpace] = useState<boolean>(defaultFocus > 5);
+  const [activeViewWorld, setActiveViewWorld] = useState<WorldNum>(
+    defaultFocus > 10 ? 3 : defaultFocus > 5 ? 2 : 1
+  );
   const [toyBurstKey, setToyBurstKey] = useState(0);
   const [bouncedToyId, setBouncedToyId] = useState<string | null>(null);
 
@@ -215,24 +292,30 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
   const showHint = useIdleHint(4500, true);
 
   const activeNode = LEVELS.find((l) => l.level === selectedLevel) ?? LEVELS[0];
-  const isActiveSpace = activeNode.world === 2;
+  const activeWorldMeta = WORLD_META[activeNode.world];
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const focusNode = LEVELS.find((l) => l.level === defaultFocus) ?? LEVELS[0];
-    const targetTop = Math.max(0, focusNode.yPx + WORLD3_HEADER_HEIGHT - el.clientHeight * 0.52);
+    const targetTop = Math.max(0, focusNode.yPx + TOP_HEADER_HEIGHT - el.clientHeight * 0.52);
     el.scrollTo({ top: targetTop, behavior: "auto" });
-    setViewingSpace(targetTop < 480 + WORLD3_HEADER_HEIGHT);
+    setActiveViewWorld(focusNode.world);
   }, [defaultFocus]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
-    setViewingSpace(el.scrollTop + el.clientHeight * 0.45 < 650 + WORLD3_HEADER_HEIGHT);
+    const centerMapY = el.scrollTop + el.clientHeight * 0.45 - TOP_HEADER_HEIGHT;
+    if (centerMapY < 680) {
+      setActiveViewWorld(3);
+    } else if (centerMapY < 1370) {
+      setActiveViewWorld(2);
+    } else {
+      setActiveViewWorld(1);
+    }
   };
 
-  // Desktop mouse drag-to-scroll (touch scrolling runs natively in mobile WebView)
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = scrollRef.current;
     if (!el || e.button !== 0) return;
@@ -261,16 +344,30 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
     dragStateRef.current.active = false;
   };
 
-  const scrollToWorld = (targetWorld: 1 | 2) => {
+  const scrollToWorld = (targetWorld: WorldNum) => {
     const el = scrollRef.current;
     if (!el) return;
     unlockAudio();
     playWhoosh();
     void impactLight();
-    const targetY =
-      targetWorld === 2 ? 0 : Math.max(0, MAP_HEIGHT + WORLD3_HEADER_HEIGHT - el.clientHeight);
-    el.scrollTo({ top: targetY, behavior: "smooth" });
-    speakId(targetWorld === 1 ? "Dunia satu, Pulau Pelangi!" : "Dunia dua, Angkasa Ajaib!");
+
+    const anchorY = targetWorld === 3 ? 0 : targetWorld === 2 ? 730 : MAP_HEIGHT;
+    const targetTop =
+      targetWorld === 3
+        ? 0
+        : targetWorld === 1
+          ? Math.max(0, MAP_HEIGHT + TOP_HEADER_HEIGHT - el.clientHeight)
+          : Math.max(0, anchorY + TOP_HEADER_HEIGHT - el.clientHeight * 0.14);
+
+    el.scrollTo({ top: targetTop, behavior: "smooth" });
+    setActiveViewWorld(targetWorld);
+    speakId(
+      targetWorld === 1
+        ? "Dunia satu, Pulau Pelangi!"
+        : targetWorld === 2
+          ? "Dunia dua, Angkasa Ajaib!"
+          : "Dunia tiga, Pulau Dino!"
+    );
   };
 
   const handleSelectPad = (node: LevelNode) => {
@@ -311,12 +408,47 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
   };
 
   const WORLD_TOYS: WorldToy[] = [
+    // Dunia 3 · Pulau Dino toys
+    {
+      id: "dino-hat",
+      img: "./assets/dev-kit/hat-dino.png",
+      alt: "Topi Dino",
+      xPercent: 18,
+      yPx: 145,
+      size: 62,
+      floatDur: 2.3,
+      rotateRange: 8,
+      onToyTap: () => triggerToy("dino-hat", () => playPropSurprise("basket")),
+    },
+    {
+      id: "dino-koko",
+      img: "./assets/koko-dino.png",
+      alt: "Koko Dino",
+      xPercent: 80,
+      yPx: 365,
+      size: 74,
+      floatDur: 2.1,
+      rotateRange: 6,
+      onToyTap: () => triggerToy("dino-koko", () => playCharacterVoice("koko")),
+    },
+    {
+      id: "dino-balloon",
+      img: "./assets/dev-kit/balloon-yellow.png",
+      alt: "Balon Kuning",
+      xPercent: 18,
+      yPx: 545,
+      size: 56,
+      floatDur: 2.0,
+      rotateRange: 7,
+      onToyTap: () => triggerToy("dino-balloon", () => playBubblePop(4)),
+    },
+    // Dunia 2 · Angkasa Ajaib toys
     {
       id: "space-rocket",
       img: "./assets/art/roket-space-cutout.png",
       alt: "Roket Angkasa",
       xPercent: 22,
-      yPx: 140,
+      yPx: 840,
       size: 74,
       floatDur: 2.4,
       rotateRange: 8,
@@ -327,7 +459,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
       img: "./assets/art/piko-island-tebak.png",
       alt: "Piko",
       xPercent: 78,
-      yPx: 455,
+      yPx: 1155,
       size: 70,
       floatDur: 2.1,
       rotateRange: 6,
@@ -338,18 +470,19 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
       img: "./assets/art/bintang-space-cutout.png",
       alt: "Bintang Emas",
       xPercent: 18,
-      yPx: 575,
+      yPx: 1275,
       size: 56,
       floatDur: 1.9,
       rotateRange: 10,
       onToyTap: () => triggerToy("space-star", playStarFly),
     },
+    // Dunia 1 · Pulau Pelangi toys
     {
       id: "pelangi-balloon",
       img: "./assets/dev-kit/balloon-coral.png",
       alt: "Balon",
       xPercent: 78,
-      yPx: 775,
+      yPx: 1475,
       size: 62,
       floatDur: 2.2,
       rotateRange: 7,
@@ -360,7 +493,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
       img: "./assets/art/koko-island-main.png",
       alt: "Koko",
       xPercent: 20,
-      yPx: 1145,
+      yPx: 1845,
       size: 72,
       floatDur: 2.0,
       rotateRange: 6,
@@ -371,7 +504,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
       img: "./assets/dev-kit/prop-giftbox.png",
       alt: "Kotak Kado",
       xPercent: 80,
-      yPx: 1275,
+      yPx: 1975,
       size: 62,
       floatDur: 2.5,
       rotateRange: 5,
@@ -385,11 +518,11 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        backgroundColor: "#4C1D95",
+        backgroundColor: "#065F46",
         overflow: "hidden",
       }}
     >
-      {/* Full-Bleed Scrollable Map Canvas (No Scrollbar) */}
+      {/* Full-Bleed Scrollable Map Canvas */}
       <div
         ref={scrollRef}
         className="hide-scrollbar"
@@ -407,60 +540,47 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
           cursor: "grab",
         }}
       >
+        {/* Celebratory Top Sticker Book Header (Dunia 3 Unlocked!) */}
         <div
           style={{
             position: "relative",
             width: "100%",
-            height: WORLD3_HEADER_HEIGHT,
-            background: "linear-gradient(180deg, #1E1B4B 0%, #3B0764 68%, #4C1D95 100%)",
-            paddingTop: 88,
-            paddingLeft: 18,
-            paddingRight: 18,
+            height: TOP_HEADER_HEIGHT,
+            background: "linear-gradient(180deg, #064E3B 0%, #065F46 100%)",
+            paddingTop: 72,
+            paddingLeft: 16,
+            paddingRight: 16,
             display: "flex",
-            flexDirection: "column",
             alignItems: "center",
-            justifyContent: "flex-start",
+            justifyContent: "center",
           }}
         >
           <div
             style={{
               width: "100%",
-              maxWidth: 340,
-              borderRadius: 22,
-              backgroundColor: "rgba(30, 27, 75, 0.82)",
-              border: "2.5px dashed rgba(253, 224, 71, 0.72)",
-              boxShadow: "0 10px 24px rgba(15, 23, 42, 0.35)",
-              padding: "10px 14px",
+              maxWidth: 348,
+              borderRadius: 999,
+              backgroundColor: "rgba(255,255,255,0.95)",
+              border: "3px solid #FDE047",
+              boxShadow: "0 6px 18px rgba(15, 23, 42, 0.28)",
+              padding: "6px 10px 6px 14px",
               display: "flex",
-              flexDirection: "column",
               alignItems: "center",
-              gap: 7,
+              justifyContent: "space-between",
+              gap: 8,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-              <LockIcon size={15} color="#FDE047" />
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <CrownIcon size={16} color="#D97706" />
               <span
                 style={{
                   fontFamily: "var(--font-display)",
                   fontWeight: 900,
-                  fontSize: 13,
-                  color: "#FFFFFF",
+                  fontSize: 12,
+                  color: "#065F46",
                 }}
               >
-                DUNIA 3 · PULAU DINO
-              </span>
-              <span
-                style={{
-                  padding: "2px 8px",
-                  borderRadius: 999,
-                  backgroundColor: "#FDE047",
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 900,
-                  fontSize: 10,
-                  color: "#78350F",
-                }}
-              >
-                SEGERA HADIR!
+                15 Level Terbuka!
               </span>
             </div>
 
@@ -475,14 +595,14 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                   onOpenStickerBook();
                 }}
                 style={{
-                  padding: "5px 14px",
+                  padding: "5px 12px",
                   borderRadius: 999,
                   background: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)",
                   border: "2px solid #FFFFFF",
                   boxShadow: "0 3px 0 #9F1239",
                   display: "flex",
                   alignItems: "center",
-                  gap: 6,
+                  gap: 5,
                 }}
               >
                 <GiftIcon size={13} color="#FFFFFF" />
@@ -494,7 +614,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                     color: "#FFFFFF",
                   }}
                 >
-                  Buka Buku Stiker ({unlockedStickersCount}/{STICKERS.length})
+                  Stiker ({unlockedStickersCount}/{STICKERS.length})
                 </span>
               </motion.button>
             )}
@@ -509,14 +629,30 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             overflow: "hidden",
           }}
         >
-          {/* Top Half: Dunia 2 · Angkasa Ajaib */}
+          {/* Top Third: Dunia 3 · Pulau Dino */}
           <div
             style={{
               position: "absolute",
               top: 0,
               left: 0,
               right: 0,
-              height: 730,
+              height: 720,
+              backgroundColor: "#059669",
+              backgroundImage:
+                'linear-gradient(180deg, rgba(6,95,70,0.48) 0%, rgba(16,185,129,0.28) 52%, rgba(245,158,11,0.34) 100%), url("./assets/bg-world-map.jpg")',
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}
+          />
+
+          {/* Middle Third: Dunia 2 · Angkasa Ajaib */}
+          <div
+            style={{
+              position: "absolute",
+              top: 690,
+              left: 0,
+              right: 0,
+              height: 720,
               backgroundColor: "#4C1D95",
               backgroundImage: 'url("./assets/art/bg-space-galaxy.png")',
               backgroundSize: "cover",
@@ -524,11 +660,11 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             }}
           />
 
-          {/* Bottom Half: Dunia 1 · Pulau Pelangi */}
+          {/* Bottom Third: Dunia 1 · Pulau Pelangi */}
           <div
             style={{
               position: "absolute",
-              top: 680,
+              top: 1380,
               left: 0,
               right: 0,
               height: 740,
@@ -539,11 +675,26 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             }}
           />
 
-          {/* Soft Cloud Mist Bridge Between Worlds */}
+          {/* Cloud Mist Bridge: Dunia 3 <-> Dunia 2 */}
           <div
             style={{
               position: "absolute",
-              top: 625,
+              top: 635,
+              left: 0,
+              right: 0,
+              height: 120,
+              background:
+                "linear-gradient(180deg, rgba(16,185,129,0) 0%, rgba(254,243,199,0.85) 38%, rgba(255,255,255,0.95) 52%, rgba(221,214,254,0.82) 72%, rgba(76,29,149,0) 100%)",
+              pointerEvents: "none",
+              zIndex: 5,
+            }}
+          />
+
+          {/* Cloud Mist Bridge: Dunia 2 <-> Dunia 1 */}
+          <div
+            style={{
+              position: "absolute",
+              top: 1325,
               left: 0,
               right: 0,
               height: 120,
@@ -558,7 +709,31 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
           <div
             style={{
               position: "absolute",
-              top: 622,
+              top: 626,
+              left: "50%",
+              transform: "translateX(-50%)",
+              zIndex: 12,
+              padding: "6px 18px",
+              borderRadius: 999,
+              background: "linear-gradient(180deg, #F59E0B 0%, #B45309 100%)",
+              border: "3px solid #FFFFFF",
+              boxShadow: "0 4px 0 #78350F",
+              fontFamily: "var(--font-display)",
+              fontWeight: 900,
+              fontSize: 12,
+              color: "#FFFFFF",
+              letterSpacing: "0.06em",
+              whiteSpace: "nowrap",
+              pointerEvents: "none",
+            }}
+          >
+            PULAU DINO · LEVEL 11–15
+          </div>
+
+          <div
+            style={{
+              position: "absolute",
+              top: 1316,
               left: "50%",
               transform: "translateX(-50%)",
               zIndex: 12,
@@ -582,7 +757,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
           <div
             style={{
               position: "absolute",
-              top: 704,
+              top: 1398,
               left: "50%",
               transform: "translateX(-50%)",
               zIndex: 12,
@@ -603,7 +778,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             PULAU PELANGI · LEVEL 1–5
           </div>
 
-          {/* Continuous Winding Dashed SVG Path from Level 1 to Level 10 */}
+          {/* Continuous Winding Dashed SVG Path from Level 1 to Level 15 */}
           <svg
             viewBox={`0 0 390 ${MAP_HEIGHT}`}
             fill="none"
@@ -618,7 +793,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             }}
           >
             <path
-              d="M203 1270 C275 1222 288 1185 280 1150 C270 1092 104 1085 110 1030 C116 972 286 965 280 910 C274 855 128 842 132 790 C138 712 228 658 226 580 C224 524 106 515 110 465 C114 408 286 402 280 350 C274 295 106 285 110 235 C114 180 250 170 250 125"
+              d="M203 1970 C275 1922 288 1885 281 1850 C270 1792 104 1785 109 1730 C116 1672 286 1665 281 1610 C274 1555 128 1542 133 1490 C138 1412 228 1358 226 1280 C224 1224 106 1215 109 1165 C114 1108 286 1102 281 1050 C274 995 106 985 109 935 C114 880 250 870 250 825 C250 740 130 660 133 560 C136 500 286 500 281 450 C276 395 106 395 109 340 C114 285 286 285 281 230 C276 175 195 165 195 115"
               stroke="#FFFFFF"
               strokeWidth="10"
               strokeLinecap="round"
@@ -678,9 +853,9 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             );
           })}
 
-          {/* 10 Level Stones with Mini 3D Game Badges */}
+          {/* 15 Level Stones with Mini 3D Game Badges */}
           {LEVELS.map((node) => {
-            const isCompleted = completedLevels.includes(node.level);
+            const isEarned = getLevelStarDisplay(node.level, completedLevels) === "earned";
             const isActive = node.level === activeNode.level;
 
             return (
@@ -694,7 +869,8 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                   zIndex: 14,
                 }}
               >
-                {(isCompleted || isActive) && (
+                {/* BUG FIX: 3 golden stars render ONLY when this level is completed */}
+                {isEarned && (
                   <div
                     style={{
                       position: "absolute",
@@ -707,9 +883,9 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                       pointerEvents: "none",
                     }}
                   >
-                    <StarIcon size={15} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#1E1B4B" />
-                    <StarIcon size={19} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#1E1B4B" />
-                    <StarIcon size={15} color={isCompleted ? "#FACC15" : "#FEF08A"} strokeColor="#1E1B4B" />
+                    <StarIcon size={15} color="#FACC15" strokeColor="#1E1B4B" />
+                    <StarIcon size={19} color="#FACC15" strokeColor="#1E1B4B" />
+                    <StarIcon size={15} color="#FACC15" strokeColor="#1E1B4B" />
                   </div>
                 )}
 
@@ -841,7 +1017,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
         </div>
       </div>
 
-      {/* Floating 1-Tap World Elevator + Active Level Bottom Card */}
+      {/* Floating 3-World Quick-Jump Pill Bar + Active Level Bottom Card */}
       <div
         style={{
           position: "absolute",
@@ -849,7 +1025,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
           left: 0,
           right: 0,
           zIndex: 30,
-          padding: "8px 16px 14px",
+          padding: "8px 14px 14px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -858,25 +1034,43 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
           pointerEvents: "none",
         }}
       >
-        {/* 1-Tap Scroll Elevator Pill */}
-        <motion.button
-          whileTap={{ scale: 0.92 }}
-          onPointerDown={() => scrollToWorld(viewingSpace ? 1 : 2)}
+        {/* 3-World Quick-Jump Pill Bar */}
+        <div
           style={{
             pointerEvents: "auto",
-            padding: "6px 16px",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: 4,
             borderRadius: 999,
-            backgroundColor: "rgba(30, 27, 75, 0.9)",
-            border: "2.5px solid #FFE14D",
-            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.28)",
-            fontFamily: "var(--font-display)",
-            fontWeight: 900,
-            fontSize: 12,
-            color: "#FFFFFF",
+            backgroundColor: "rgba(30, 27, 75, 0.88)",
+            border: "2.5px solid rgba(255,255,255,0.65)",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.28)",
           }}
         >
-          {viewingSpace ? "↓ Turun ke Pulau Pelangi (1–5)" : "↑ Terbang ke Angkasa (6–10)"}
-        </motion.button>
+          {([1, 2, 3] as WorldNum[]).map((w) => {
+            const isViewing = activeViewWorld === w;
+            return (
+              <motion.button
+                key={w}
+                whileTap={{ scale: 0.92 }}
+                onPointerDown={() => scrollToWorld(w)}
+                style={{
+                  padding: "5px 11px",
+                  borderRadius: 999,
+                  backgroundColor: isViewing ? "#FFE14D" : "transparent",
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 900,
+                  fontSize: 11,
+                  color: isViewing ? "#1E1B4B" : "#FFFFFF",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {WORLD_META[w].shortLabel}
+              </motion.button>
+            );
+          })}
+        </div>
 
         {/* Bottom Floating Active Level Card */}
         <motion.div
@@ -890,9 +1084,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             borderRadius: 999,
             backgroundColor: "rgba(255, 255, 255, 0.97)",
             border: "4px solid #FDE047",
-            boxShadow: isActiveSpace
-              ? "0 6px 0 #4C1D95, 0 12px 24px rgba(0,0,0,0.24)"
-              : "0 6px 0 #15803D, 0 12px 24px rgba(0,0,0,0.22)",
+            boxShadow: `0 6px 0 ${activeWorldMeta.lip}, 0 12px 24px rgba(0,0,0,0.24)`,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -905,11 +1097,11 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                 fontFamily: "var(--font-display)",
                 fontWeight: 900,
                 fontSize: 11,
-                color: isActiveSpace ? "#6D28D9" : "#15803D",
+                color: activeWorldMeta.accent,
                 letterSpacing: "0.06em",
               }}
             >
-              {isActiveSpace ? "DUNIA 2 · ANGKASA AJAIB" : "DUNIA 1 · PULAU PELANGI"}
+              {activeWorldMeta.label}
             </span>
             <span
               style={{
@@ -943,7 +1135,8 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
               style={{
                 fontSize: 17,
                 color: "#FFFFFF",
-                textShadow: "1.5px 0 0 #14532D, -1.5px 0 0 #14532D, 0 1.5px 0 #14532D, 0 -1.5px 0 #14532D, 0 2.5px 0 #14532D",
+                textShadow:
+                  "1.5px 0 0 #14532D, -1.5px 0 0 #14532D, 0 1.5px 0 #14532D, 0 -1.5px 0 #14532D, 0 2.5px 0 #14532D",
                 position: "relative",
               }}
             >

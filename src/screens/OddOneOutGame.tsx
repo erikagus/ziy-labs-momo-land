@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArtItemId, ItemArt } from "../components/GameIllustrations";
 import { GamePromptBanner } from "../components/GamePromptBanner";
@@ -7,43 +7,35 @@ import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
 import { CheckIcon, StarIcon } from "../components/Icons";
 import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
 import { playBoing, playComboFanfare, speakId, speakRandomPraise, speakRandomRetry, unlockAudio } from "../utils/audio";
+import { buildOddOneOutRounds } from "../utils/gameLogic";
 import { impactLight, notifySuccess } from "../utils/haptics";
 
 interface OddOneOutGameProps {
   stars: number;
+  level?: number | null;
   onAddStars: (delta: number) => void;
   onBack: () => void;
   onOpenSettings: () => void;
   onComplete: () => void;
 }
 
-interface OddRound {
-  options: ArtItemId[];
-  oddIndex: number;
-}
-
-const ODD_ROUNDS: OddRound[] = [
-  { options: ["piko-portrait", "piko-portrait", "koko-portrait", "piko-portrait"], oddIndex: 2 },
-  { options: ["apple", "banana", "apple", "apple"], oddIndex: 1 },
-  { options: ["star", "star", "star", "plane"], oddIndex: 3 },
-  { options: ["lulu-portrait", "momo-portrait", "momo-portrait", "momo-portrait"], oddIndex: 0 },
-  { options: ["icecream", "icecream", "ball", "icecream"], oddIndex: 2 },
-];
-
 export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
   stars,
+  level = null,
   onAddStars,
   onBack,
   onOpenSettings,
   onComplete,
 }) => {
+  const isChampion = level === 10;
+  const rounds = useMemo(() => buildOddOneOutRounds(isChampion ? "champion" : "normal"), [isChampion]);
   const [roundIdx, setRoundIdx] = useState(0);
   const [solved, setSolved] = useState(false);
   const [wrongIdx, setWrongIdx] = useState<number | null>(null);
   const [burstKey, setBurstKey] = useState(0);
   const showHint = useIdleHint(4800, !solved);
 
-  const current = ODD_ROUNDS[roundIdx];
+  const current = rounds[roundIdx];
 
   useEffect(() => {
     speakId("Cari satu gambar yang beda yuk!");
@@ -62,7 +54,7 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
       speakRandomPraise();
 
       window.setTimeout(() => {
-        if (roundIdx + 1 >= ODD_ROUNDS.length) {
+        if (roundIdx + 1 >= rounds.length) {
           onComplete();
         } else {
           setRoundIdx((r) => r + 1);
@@ -80,7 +72,7 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
 
   const hintX = current.oddIndex % 2 === 0 ? "27%" : "73%";
   const hintY = current.oddIndex < 2 ? "47%" : "70%";
-  const progressPct = Math.round(((roundIdx + (solved ? 1 : 0.3)) / ODD_ROUNDS.length) * 100);
+  const progressPct = Math.round(((roundIdx + (solved ? 1 : 0.3)) / rounds.length) * 100);
 
   return (
     <div
@@ -88,7 +80,9 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        background: "linear-gradient(180deg, #34D399 0%, #10B981 50%, #047857 100%)",
+        background: isChampion
+          ? "linear-gradient(180deg, #7C3AED 0%, #5B21B6 48%, #B45309 100%)"
+          : "linear-gradient(180deg, #34D399 0%, #10B981 50%, #047857 100%)",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
@@ -97,7 +91,14 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
       <ConfettiBurst triggerKey={burstKey} count={24} originY="50%" />
       <FloatingStarPop burstKey={burstKey} text="+2" />
 
-      <GameTopBar stars={stars} onBack={onBack} onOpenSettings={onOpenSettings} />
+      <GameTopBar
+        stars={stars}
+        title={isChampion ? "KASTIL JUARA" : undefined}
+        titleColor={isChampion ? "#FFE14D" : undefined}
+        titleShadow={isChampion ? "#3B0764" : undefined}
+        onBack={onBack}
+        onOpenSettings={onOpenSettings}
+      />
 
       {/* Sugar Rush Progress Bar */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 20px 8px", zIndex: 15 }}>
@@ -107,7 +108,7 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
             height: 22,
             padding: 3,
             borderRadius: 999,
-            backgroundColor: "#064E3B",
+            backgroundColor: isChampion ? "#3B0764" : "#064E3B",
             border: "3px solid #FFFFFF",
             overflow: "hidden",
           }}
@@ -139,17 +140,17 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
               fontFamily: "var(--font-display)",
               fontWeight: 900,
               fontSize: 13,
-              color: "#065F46",
+              color: isChampion ? "#4C1D95" : "#065F46",
             }}
           >
-            {roundIdx + 1}/{ODD_ROUNDS.length}
+            {roundIdx + 1}/{rounds.length}
           </span>
         </div>
       </div>
 
       <GamePromptBanner
-        text="Cari yang Beda!"
-        theme="cream"
+        text={isChampion ? "Tantangan Juara: Cari Beda!" : "Cari yang Beda!"}
+        theme={isChampion ? "lavender" : "cream"}
         onSpeak={() => {
           unlockAudio();
           speakId("Cari satu gambar yang beda yuk!");
@@ -170,7 +171,7 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
         {[0, 2].map((rowStart) => (
           <div key={rowStart} style={{ display: "flex", gap: 14, flex: 1, maxHeight: 184 }}>
             {[rowStart, rowStart + 1].map((idx) => {
-              const item = current.options[idx];
+              const item = current.options[idx] as ArtItemId;
               const isCorrect = solved && idx === current.oddIndex;
               const isWrong = wrongIdx === idx;
 
