@@ -518,7 +518,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        backgroundColor: "#065F46",
+        backgroundColor: "#A3E635",
         overflow: "hidden",
       }}
     >
@@ -546,7 +546,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             position: "relative",
             width: "100%",
             height: TOP_HEADER_HEIGHT,
-            background: "linear-gradient(180deg, #064E3B 0%, #065F46 100%)",
+            background: "linear-gradient(180deg, #38BDF8 0%, #7DD3FC 48%, #BEF264 100%)",
             paddingTop: 72,
             paddingLeft: 16,
             paddingRight: 16,
@@ -637,10 +637,24 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
               left: 0,
               right: 0,
               height: 720,
-              backgroundColor: "#4ADE80",
+              backgroundColor: "#A3E635",
               backgroundImage: 'url("./assets/art/bg-dino-island.png")',
               backgroundSize: "cover",
               backgroundPosition: "center",
+            }}
+          />
+
+          {/* Soft Sky-to-Dino Top Mist Blend */}
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 44,
+              background: "linear-gradient(180deg, #BEF264 0%, rgba(190,242,100,0) 100%)",
+              pointerEvents: "none",
+              zIndex: 5,
             }}
           />
 

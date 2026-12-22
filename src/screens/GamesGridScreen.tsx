@@ -344,7 +344,11 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
       style={{
         width: "100%",
         height: "100%",
-        background: "linear-gradient(180deg, #34D399 0%, #10B981 48%, #059669 100%)",
+        backgroundColor: "#10B981",
+        backgroundImage:
+          'linear-gradient(180deg, rgba(16,185,129,0.56) 0%, rgba(5,150,105,0.52) 100%), url("./assets/art/bg-level-map.png")',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",

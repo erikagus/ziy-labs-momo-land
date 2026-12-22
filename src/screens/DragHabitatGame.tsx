@@ -152,7 +152,11 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        background: "linear-gradient(180deg, #38BDF8 0%, #0EA5E9 100%)",
+        backgroundColor: "#38BDF8",
+        backgroundImage:
+          'linear-gradient(180deg, rgba(14,165,233,0.24) 0%, rgba(56,189,248,0.14) 100%), url("./assets/bg-balon-empty.jpg")',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",

@@ -95,7 +95,11 @@ export const PianoRainbowGame: React.FC<PianoRainbowGameProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        background: "linear-gradient(180deg, #312E81 0%, #6D28D9 48%, #DB2777 100%)",
+        backgroundColor: "#4C1D95",
+        backgroundImage:
+          'linear-gradient(180deg, rgba(49,46,129,0.35) 0%, rgba(109,40,217,0.22) 50%, rgba(219,39,119,0.38) 100%), url("./assets/art/bg-quiz-purple.png")',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",

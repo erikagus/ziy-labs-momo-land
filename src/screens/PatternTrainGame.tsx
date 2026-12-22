@@ -94,7 +94,11 @@ export const PatternTrainGame: React.FC<PatternTrainGameProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        background: "linear-gradient(180deg, #38BDF8 0%, #BAE6FD 54%, #86EFAC 76%, #22C55E 100%)",
+        backgroundColor: "#86EFAC",
+        backgroundImage:
+          'linear-gradient(180deg, rgba(14,165,233,0.18) 0%, rgba(255,255,255,0) 45%, rgba(22,163,74,0.16) 100%), url("./assets/bg-cilukba-empty.jpg")',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",

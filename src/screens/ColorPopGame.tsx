@@ -94,7 +94,7 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
         height: "100%",
         backgroundColor: "#38BDF8",
         backgroundImage:
-          'linear-gradient(180deg, rgba(14,165,233,0.42) 0%, rgba(186,230,253,0.28) 55%, rgba(254,249,195,0.45) 100%), url("./assets/bg-balon-empty.jpg")',
+          'linear-gradient(180deg, rgba(14,165,233,0.14) 0%, rgba(255,255,255,0) 55%, rgba(254,249,195,0.18) 100%), url("./assets/bg-balon-empty.jpg")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",

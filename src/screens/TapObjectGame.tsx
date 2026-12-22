@@ -42,6 +42,8 @@ const THEME_POOLS: ThemePool[] = [
   },
   {
     bg: "#E11D48",
+    bgImage:
+      'linear-gradient(180deg, rgba(225,29,72,0.38) 0%, rgba(159,18,57,0.44) 100%), url("./assets/art/bg-count-orchard.png")',
     bannerTheme: "rose",
     trackColor: "#881337",
     cardShadow: "#881337",
@@ -51,6 +53,8 @@ const THEME_POOLS: ThemePool[] = [
   },
   {
     bg: "#2563EB",
+    bgImage:
+      'linear-gradient(180deg, rgba(37,99,235,0.32) 0%, rgba(30,58,138,0.4) 100%), url("./assets/bg-balon-empty.jpg")',
     bannerTheme: "sky",
     trackColor: "#1E3A8A",
     cardShadow: "#1E3A8A",
@@ -60,6 +64,8 @@ const THEME_POOLS: ThemePool[] = [
   },
   {
     bg: "#7C3AED",
+    bgImage:
+      'linear-gradient(180deg, rgba(109,40,217,0.34) 0%, rgba(59,7,100,0.42) 100%), url("./assets/art/bg-home-kingdom.png")',
     bannerTheme: "lavender",
     trackColor: "#4C1D95",
     cardShadow: "#3B0764",

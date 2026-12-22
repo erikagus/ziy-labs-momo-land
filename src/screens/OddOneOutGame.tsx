@@ -80,9 +80,12 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        background: isChampion
-          ? "linear-gradient(180deg, #7C3AED 0%, #5B21B6 48%, #B45309 100%)"
-          : "linear-gradient(180deg, #34D399 0%, #10B981 50%, #047857 100%)",
+        backgroundColor: isChampion ? "#4C1D95" : "#10B981",
+        backgroundImage: isChampion
+          ? 'linear-gradient(180deg, rgba(88,28,135,0.44) 0%, rgba(124,58,237,0.28) 55%, rgba(180,83,9,0.36) 100%), url("./assets/art/bg-home-kingdom.png")'
+          : 'linear-gradient(180deg, rgba(16,185,129,0.32) 0%, rgba(5,150,105,0.28) 100%), url("./assets/art/bg-count-orchard.png")',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",

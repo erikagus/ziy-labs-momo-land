@@ -253,6 +253,10 @@ export const ColoringScreen: React.FC<ColoringScreenProps> = ({
         width: "100%",
         height: "100%",
         backgroundColor: "#FFFBEB",
+        backgroundImage:
+          'linear-gradient(180deg, rgba(255,251,235,0.68) 0%, rgba(254,243,199,0.72) 100%), url("./assets/treehouse-room-momo.jpg")',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
