@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { ToyButton } from "../components/GameUI";
 import { ArrowRightIcon, CrownIcon, GiftIcon, ReplayIcon, StarIcon } from "../components/Icons";
-import { ConfettiBurst, GlossBar } from "../components/JuiceEffects";
+import { ConfettiBurst } from "../components/JuiceEffects";
 import { playCelebration, playSquishPop, playStarFly, speakId, unlockAudio } from "../utils/audio";
 import { impactLight, notifySuccess } from "../utils/haptics";
 
@@ -223,117 +224,57 @@ export const CelebrationScreen: React.FC<CelebrationScreenProps> = ({
       </div>
 
       {canOpenGift && onOpenStickerBook && (
-        <motion.button
-          animate={{ scale: [1, 1.03, 1] }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-          whileTap={{ scale: 0.93, y: 3 }}
+        <ToyButton
+          variant="coral"
+          size="md"
+          fullWidth
+          sheen
+          pulse
           onPointerDown={() => {
             unlockAudio();
             playSquishPop();
             void impactLight();
             onOpenStickerBook();
           }}
-          style={{
-            position: "relative",
-            width: "100%",
-            height: 48,
-            borderRadius: 999,
-            background: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)",
-            border: "3px solid #FFFFFF",
-            boxShadow: "0 5px 0 #9F1239",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            zIndex: 10,
-            overflow: "hidden",
-          }}
+          style={{ zIndex: 10 }}
         >
-          <GlossBar insetX={18} top={3} height={8} opacity={0.45} />
           <GiftIcon size={18} color="#FFFFFF" />
-          <span
-            className="titan-clean"
-            style={{
-              fontSize: 16,
-              color: "#FFFFFF",
-              textShadow: "1.5px 0 0 #881337, -1.5px 0 0 #881337, 0 2px 0 #881337",
-            }}
-          >
-            BUKA KADO STIKER!
-          </span>
-        </motion.button>
+          <span style={{ fontSize: 16 }}>BUKA KADO STIKER!</span>
+        </ToyButton>
       )}
 
-      {/* Sugar-Block Glossy ULANG & LANJUT Actions */}
+      {/* Glossy Toy ULANG & LANJUT Actions */}
       <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, zIndex: 10 }}>
-        <motion.button
-          whileTap={{ scale: 0.9, y: 4 }}
+        <ToyButton
+          variant="gold"
+          size="lg"
           onPointerDown={() => {
             unlockAudio();
             playSquishPop();
             void impactLight();
             onReplay();
           }}
-          style={{
-            position: "relative",
-            width: 116,
-            height: 58,
-            borderRadius: 999,
-            background: "linear-gradient(180deg, #F59E0B 0%, #D97706 100%)",
-            border: "4px solid #FFFFFF",
-            boxShadow: "0 6px 0 #92400E",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 6,
-            overflow: "hidden",
-            flexShrink: 0,
-          }}
+          style={{ width: 122, flexShrink: 0 }}
         >
-          <GlossBar insetX={14} top={4} height={9} opacity={0.45} />
           <ReplayIcon size={20} color="#FFFFFF" />
-          <span
-            className="titan-clean"
-            style={{
-              fontSize: 16,
-              color: "#FFFFFF",
-              textShadow: "1.5px 0 0 #78350F, -1.5px 0 0 #78350F, 0 1.5px 0 #78350F, 0 -1.5px 0 #78350F, 0 2.5px 0 #78350F",
-              position: "relative",
-            }}
-          >
-            ULANG
-          </span>
-        </motion.button>
+          <span style={{ fontSize: 16 }}>ULANG</span>
+        </ToyButton>
 
-        <motion.button
-          whileTap={{ scale: 0.92, y: 4 }}
+        <ToyButton
+          variant="cyan"
+          size="lg"
+          fullWidth
+          sheen
           onPointerDown={() => {
             unlockAudio();
             playSquishPop();
             void impactLight();
             onContinue();
           }}
-          style={{
-            position: "relative",
-            flex: 1,
-            height: 58,
-            borderRadius: 999,
-            background: "linear-gradient(180deg, #38BDF8 0%, #0284C7 100%)",
-            border: "4px solid #FFFFFF",
-            boxShadow: "0 6px 0 #0369A1",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            overflow: "hidden",
-          }}
         >
-          <GlossBar insetX={18} top={4} height={10} opacity={0.45} />
-          <span className="titan-clean" style={{ fontSize: 22, color: "#FFFFFF", textShadow: "0 3px 0 #0369A1", position: "relative" }}>
-            LANJUT
-          </span>
+          <span style={{ fontSize: 22 }}>LANJUT</span>
           <ArrowRightIcon size={22} color="#FFFFFF" />
-        </motion.button>
+        </ToyButton>
       </div>
     </div>
   );

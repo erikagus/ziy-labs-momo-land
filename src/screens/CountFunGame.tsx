@@ -3,9 +3,10 @@ import { motion } from "framer-motion";
 import { ART_REGISTRY, ArtItemId, ItemArt } from "../components/GameIllustrations";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
+import { ToyButton, ToyProgressBar, ToyVariant } from "../components/GameUI";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
-import { CheckIcon, StarIcon } from "../components/Icons";
-import { ConfettiBurst, FloatingStarPop, GlossBar } from "../components/JuiceEffects";
+import { CheckIcon } from "../components/Icons";
+import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
 import {
   playBoing,
   playBubblePop,
@@ -43,11 +44,7 @@ const COUNT_ITEMS: ArtItemId[] = [
 ];
 const SPACE_COUNT_ITEMS: ArtItemId[] = ["star", "rocket", "sun", "crown", "balloon"];
 
-const CHOICE_GRADIENTS = [
-  { grad: "linear-gradient(180deg, #60A5FA 0%, #2563EB 100%)", lip: "#1E3A8A" },
-  { grad: "linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)", lip: "#15803D" },
-  { grad: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)", lip: "#9F1239" },
-];
+const CHOICE_VARIANTS: readonly ToyVariant[] = ["cyan", "green", "coral"];
 
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -176,54 +173,12 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
         onOpenSettings={onOpenSettings}
       />
 
-      {/* Progress Bar */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 20px 8px", zIndex: 15 }}>
-        <div
-          style={{
-            flex: 1,
-            height: 22,
-            padding: 3,
-            borderRadius: 999,
-            backgroundColor: isSpaceTheme ? "#3B0764" : "#0369A1",
-            border: "3px solid #FFFFFF",
-            boxShadow: "0 3px 0 rgba(0,0,0,0.18)",
-            overflow: "hidden",
-          }}
-        >
-          <motion.div
-            animate={{ width: `${progressPct}%` }}
-            transition={{ type: "spring", stiffness: 260, damping: 22 }}
-            style={{
-              height: "100%",
-              borderRadius: 999,
-              background: "linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)",
-            }}
-          />
-        </div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-            padding: "4px 10px",
-            borderRadius: 999,
-            backgroundColor: "#FFFFFF",
-            border: "2.5px solid #FDE047",
-          }}
-        >
-          <StarIcon size={14} color="#F59E0B" />
-          <span
-            style={{
-              fontFamily: "var(--font-display)",
-              fontWeight: 900,
-              fontSize: 13,
-              color: "#0369A1",
-            }}
-          >
-            {roundIdx + 1}/{rounds.length}
-          </span>
-        </div>
-      </div>
+      <ToyProgressBar
+        current={roundIdx + 1}
+        total={rounds.length}
+        color="gold"
+        progressOverride={progressPct}
+      />
 
       <GamePromptBanner
         text={`Hitung ${label}nya!`}
@@ -322,75 +277,59 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
         </div>
       </div>
 
-      {/* 3 Big Sugar-Block Glossy Number Choices */}
+      {/* 3 Big Toy Number Choices */}
       <div style={{ position: "relative", display: "flex", gap: 14, padding: "4px 20px 8px", zIndex: 14 }}>
         {current.choices.map((num, idx) => {
-          const palette = CHOICE_GRADIENTS[idx % CHOICE_GRADIENTS.length];
+          const variant = CHOICE_VARIANTS[idx % CHOICE_VARIANTS.length];
           const isCorrect = solved && num === current.count;
           const isWrong = wrongChoice === num;
 
           return (
-            <motion.button
+            <motion.div
               key={`${roundIdx}-num-${num}`}
-              whileTap={{ scale: 0.9, y: 5 }}
               animate={
                 isWrong
                   ? { x: [-8, 8, -5, 5, 0] }
                   : isCorrect
-                    ? { scale: [1, 1.12, 1.05] }
+                    ? { scale: [1, 1.1, 1.04] }
                     : { scale: 1, x: 0 }
               }
               transition={{ duration: 0.35 }}
-              aria-label={`Angka ${num}`}
-              onPointerDown={() => handleNumberPick(num)}
-              style={{
-                position: "relative",
-                flex: 1,
-                height: 78,
-                borderRadius: 24,
-                background: palette.grad,
-                border: isCorrect ? "4.5px solid #FDE047" : "4px solid #FFFFFF",
-                boxShadow: isCorrect
-                  ? `0 7px 0 ${palette.lip}, 0 0 0 4px #FFFFFF`
-                  : `0 7px 0 ${palette.lip}, 0 10px 18px rgba(18, 21, 31, 0.22)`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                overflow: "hidden",
-              }}
+              style={{ position: "relative", flex: 1, display: "flex" }}
             >
-              <GlossBar insetX={12} top={4} height={10} opacity={0.45} />
-              <span
-                className="titan-clean"
-                style={{
-                  fontSize: 38,
-                  color: "#FFFFFF",
-                  textShadow: `0 3px 0 ${palette.lip}`,
-                  position: "relative",
-                }}
+              <ToyButton
+                variant={isCorrect ? "green" : variant}
+                size="lg"
+                fullWidth
+                sheen={isCorrect}
+                aria-label={`Angka ${num}`}
+                onPointerDown={() => handleNumberPick(num)}
+                style={{ height: 78 }}
               >
-                {num}
-              </span>
+                <span style={{ fontSize: 38, lineHeight: 1 }}>{num}</span>
+              </ToyButton>
               {isCorrect && (
                 <div
                   style={{
                     position: "absolute",
-                    top: 6,
-                    right: 6,
-                    width: 24,
-                    height: 24,
+                    top: -6,
+                    right: -6,
+                    width: 28,
+                    height: 28,
                     borderRadius: 999,
                     backgroundColor: "#22C55E",
-                    border: "2.5px solid #FFFFFF",
+                    border: "2.5px solid #0F1F4B",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    pointerEvents: "none",
+                    zIndex: 4,
                   }}
                 >
-                  <CheckIcon size={13} color="#FFFFFF" />
+                  <CheckIcon size={14} color="#FFFFFF" />
                 </div>
               )}
-            </motion.button>
+            </motion.div>
           );
         })}
 

@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameTopBar } from "../components/GameTopBar";
+import { CandyGlint, ToyButton } from "../components/GameUI";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
 import { CrownIcon, GiftIcon, StarIcon } from "../components/Icons";
-import { ConfettiBurst, GlossBar } from "../components/JuiceEffects";
+import { ConfettiBurst } from "../components/JuiceEffects";
 import { MiniGameId } from "../types";
 import {
   playBubblePop,
@@ -574,8 +575,9 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             </div>
 
             {onOpenStickerBook && (
-              <motion.button
-                whileTap={{ scale: 0.94 }}
+              <ToyButton
+                variant="coral"
+                size="sm"
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   unlockAudio();
@@ -583,29 +585,12 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                   void impactLight();
                   onOpenStickerBook();
                 }}
-                style={{
-                  padding: "5px 12px",
-                  borderRadius: 999,
-                  background: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)",
-                  border: "2px solid #FFFFFF",
-                  boxShadow: "0 3px 0 #9F1239",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 5,
-                }}
               >
                 <GiftIcon size={13} color="#FFFFFF" />
-                <span
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontWeight: 900,
-                    fontSize: 11,
-                    color: "#FFFFFF",
-                  }}
-                >
+                <span style={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: 11 }}>
                   Stiker ({unlockedStickersCount}/{STICKERS.length})
                 </span>
-              </motion.button>
+              </ToyButton>
             )}
           </div>
         </div>
@@ -915,7 +900,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                 )}
 
                 <motion.button
-                  whileTap={{ scale: 0.88, y: 4 }}
+                  whileTap={{ scaleX: 1.08, scaleY: 0.86, y: 4 }}
                   animate={isActive ? { scale: [1, 1.07, 1] } : undefined}
                   transition={{ duration: 1.8, repeat: Infinity }}
                   aria-label={`Level ${node.level}`}
@@ -923,31 +908,47 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                   style={{
                     position: "relative",
                     width: isActive ? 82 : 70,
-                    height: isActive ? 66 : 58,
+                    height: isActive ? 68 : 60,
                     borderRadius: 999,
-                    background: node.gradient,
-                    border: isActive ? "4.5px solid #FFE14D" : "4px solid #FFFFFF",
+                    backgroundColor: node.lip,
+                    border: isActive ? "3.5px solid #FFE14D" : "3px solid #0F1F4B",
+                    padding: 0,
+                    paddingBottom: 6,
                     boxShadow: isActive
-                      ? `0 7px 0 ${node.lip}, 0 0 0 4px #FFFFFF, 0 12px 24px rgba(0,0,0,0.28)`
-                      : `0 6px 0 ${node.lip}, 0 8px 16px rgba(0,0,0,0.2)`,
+                      ? "0 0 0 3px #0F1F4B, 0 10px 22px rgba(15,31,75,0.34)"
+                      : "0 6px 14px rgba(15,31,75,0.28)",
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
+                    alignItems: "stretch",
+                    justifyContent: "stretch",
                     overflow: "hidden",
                   }}
                 >
-                  <GlossBar insetX={12} top={4} height={9} opacity={0.42} />
-                  <span
-                    className="titan-clean"
+                  <div
                     style={{
-                      fontSize: isActive ? 28 : 23,
-                      color: "#FFFFFF",
-                      textShadow: `1.5px 0 0 ${node.textOutline}, -1.5px 0 0 ${node.textOutline}, 0 1.5px 0 ${node.textOutline}, 0 -1.5px 0 ${node.textOutline}, 0 3px 0 ${node.textOutline}`,
                       position: "relative",
+                      flex: 1,
+                      borderRadius: 999,
+                      background: node.gradient,
+                      boxShadow: "inset 0 2.5px 0 rgba(255,255,255,0.68)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      overflow: "hidden",
                     }}
                   >
-                    {node.level}
-                  </span>
+                    <CandyGlint top={5} left={12} width={16} height={5} />
+                    <span
+                      className="titan-clean"
+                      style={{
+                        fontSize: isActive ? 28 : 23,
+                        color: "#FFFFFF",
+                        textShadow: `1.5px 0 0 #0F1F4B, -1.5px 0 0 #0F1F4B, 0 1.5px 0 #0F1F4B, 0 -1.5px 0 #0F1F4B, 0 3px 0 #0F1F4B`,
+                        position: "relative",
+                      }}
+                    >
+                      {node.level}
+                    </span>
+                  </div>
                 </motion.button>
 
                 {/* Mini 3D Game Icon Badge */}
@@ -1111,34 +1112,15 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
             </span>
           </div>
 
-          <motion.button
-            whileTap={{ scale: 0.9, y: 3 }}
+          <ToyButton
+            variant="green"
+            size="md"
+            sheen
             onPointerDown={() => handleLaunch(activeNode)}
-            style={{
-              position: "relative",
-              padding: "10px 22px",
-              borderRadius: 999,
-              background: "linear-gradient(180deg, #22C55E 0%, #15803D 100%)",
-              border: "3px solid #FFFFFF",
-              boxShadow: "0 4px 0 #14532D",
-              overflow: "hidden",
-              flexShrink: 0,
-            }}
+            style={{ flexShrink: 0 }}
           >
-            <GlossBar insetX={10} top={3} height={7} opacity={0.4} />
-            <span
-              className="titan-clean"
-              style={{
-                fontSize: 17,
-                color: "#FFFFFF",
-                textShadow:
-                  "1.5px 0 0 #14532D, -1.5px 0 0 #14532D, 0 1.5px 0 #14532D, 0 -1.5px 0 #14532D, 0 2.5px 0 #14532D",
-                position: "relative",
-              }}
-            >
-              MAIN
-            </span>
-          </motion.button>
+            <span style={{ fontSize: 17 }}>MAIN</span>
+          </ToyButton>
         </motion.div>
       </div>
     </div>

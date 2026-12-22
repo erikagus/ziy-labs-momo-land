@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
+import { ToyIconButton } from "./GameUI";
 import { StarIcon } from "./Icons";
-import { GlossBar } from "./JuiceEffects";
 import { playSquishPop, playStarFly, unlockAudio } from "../utils/audio";
 import { impactLight } from "../utils/haptics";
 
@@ -19,33 +19,18 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
   stars,
   title,
   titleColor = "#FFFFFF",
-  titleShadow = "#1E1B4B",
+  titleShadow = "#0F1F4B",
   leftBadge,
   onBack,
   onOpenSettings,
 }) => {
-  const glossyBlueCircle: React.CSSProperties = {
-    position: "relative",
-    width: 44,
-    height: 44,
-    borderRadius: 999,
-    background: "linear-gradient(180deg, #60A5FA 0%, #2563EB 100%)",
-    border: "3px solid #FFFFFF",
-    boxShadow: "0 4px 0 #1D4ED8, 0 8px 14px rgba(18, 21, 31, 0.2)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    flexShrink: 0,
-  };
-
   return (
     <div
       style={{
         position: "relative",
         zIndex: 25,
         width: "100%",
-        padding: "14px 16px 8px",
+        padding: "12px 16px 8px",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -54,8 +39,9 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
     >
       <div style={{ display: "flex", alignItems: "center", minWidth: 44 }}>
         {onBack ? (
-          <motion.button
-            whileTap={{ scale: 0.88, y: 3 }}
+          <ToyIconButton
+            variant="blue"
+            size={44}
             aria-label="Kembali"
             onPointerDown={() => {
               unlockAudio();
@@ -63,23 +49,20 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
               void impactLight();
               onBack();
             }}
-            style={glossyBlueCircle}
           >
-            <GlossBar insetX={8} top={3} height={8} opacity={0.45} />
             <svg
               width="22"
               height="22"
               viewBox="0 0 24 24"
               fill="none"
               stroke="#FFFFFF"
-              strokeWidth="3.2"
+              strokeWidth="3.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              style={{ position: "relative" }}
             >
               <path d="M15 18L9 12L15 6" />
             </svg>
-          </motion.button>
+          </ToyIconButton>
         ) : (
           leftBadge ?? null
         )}
@@ -92,7 +75,7 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
             fontSize: 21,
             color: titleColor,
             textAlign: "center",
-            textShadow: `2px 0 0 ${titleShadow}, -2px 0 0 ${titleShadow}, 0 2px 0 ${titleShadow}, 0 -2px 0 ${titleShadow}, 1.5px 1.5px 0 ${titleShadow}, -1.5px 1.5px 0 ${titleShadow}, 1.5px -1.5px 0 ${titleShadow}, -1.5px -1.5px 0 ${titleShadow}, 0 4px 0 #1E1B4B`,
+            textShadow: `2px 0 0 ${titleShadow}, -2px 0 0 ${titleShadow}, 0 2px 0 ${titleShadow}, 0 -2px 0 ${titleShadow}, 1.5px 1.5px 0 ${titleShadow}, -1.5px 1.5px 0 ${titleShadow}, 1.5px -1.5px 0 ${titleShadow}, -1.5px -1.5px 0 ${titleShadow}, 0 4px 0 #0F1F4B`,
           }}
         >
           {title}
@@ -104,8 +87,8 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
           key={stars}
           initial={{ scale: 1.24 }}
           animate={{ scale: 1 }}
-          whileTap={{ scale: 0.92 }}
-          transition={{ type: "spring", stiffness: 420, damping: 16 }}
+          whileTap={{ scaleX: 1.07, scaleY: 0.9, y: 2 }}
+          transition={{ type: "spring", stiffness: 520, damping: 18 }}
           onPointerDown={() => {
             unlockAudio();
             playStarFly();
@@ -113,33 +96,36 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
           }}
           aria-label={`Jumlah Bintang ${stars}`}
           style={{
+            position: "relative",
             height: 38,
             padding: "0 13px 0 8px",
             borderRadius: 999,
-            backgroundColor: "#FFFFFF",
-            border: "3px solid #38BDF8",
-            boxShadow: "0 4px 0 #0284C7, 0 6px 12px rgba(18, 21, 31, 0.14)",
+            background: "linear-gradient(180deg, #1E3A8A 0%, #132252 100%)",
+            border: "2.8px solid #0F1F4B",
+            boxShadow: "inset 0 2px 0 rgba(255,255,255,0.22), 0 3.5px 0 #0F1F4B, 0 6px 12px rgba(15,31,75,0.2)",
             display: "flex",
             alignItems: "center",
             gap: 6,
           }}
         >
-          <StarIcon size={21} color="#FACC15" strokeColor="#EA580C" />
+          <StarIcon size={21} color="#FDE047" strokeColor="#92400E" />
           <span
             style={{
               fontFamily: "var(--font-display)",
               fontSize: 16,
               fontWeight: 900,
-              color: "#0369A1",
+              color: "#FFFFFF",
               lineHeight: 1,
+              textShadow: "0 1.5px 0 #0F1F4B",
             }}
           >
             {stars}
           </span>
         </motion.button>
 
-        <motion.button
-          whileTap={{ scale: 0.88, y: 3 }}
+        <ToyIconButton
+          variant="blue"
+          size={44}
           aria-label="Pengaturan Orang Tua"
           onPointerDown={() => {
             unlockAudio();
@@ -147,19 +133,11 @@ export const GameTopBar: React.FC<GameTopBarProps> = ({
             void impactLight();
             onOpenSettings();
           }}
-          style={glossyBlueCircle}
         >
-          <GlossBar insetX={8} top={3} height={8} opacity={0.45} />
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="#FFFFFF"
-            style={{ position: "relative" }}
-          >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF">
             <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" />
           </svg>
-        </motion.button>
+        </ToyIconButton>
       </div>
     </div>
   );

@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { GameTopBar } from "../components/GameTopBar";
+import { ToyButton, ToyCard, ToyVariant } from "../components/GameUI";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
 import { CrownIcon, GiftIcon } from "../components/Icons";
-import { ConfettiBurst, GlossBar } from "../components/JuiceEffects";
+import { ConfettiBurst } from "../components/JuiceEffects";
 import { ZiyLogo } from "../components/ZiyLogo";
 import { ScreenId } from "../types";
 import { playMelodyReward, playSquishPop, playTouchSparkle, speakId, unlockAudio } from "../utils/audio";
@@ -22,9 +23,8 @@ interface IslandConfig {
   id: ScreenId;
   title: string;
   image: string;
-  gradient: string;
+  variant: "green" | "purple" | "cyan" | "coral";
   lip: string;
-  shadowRgba: string;
   voice: string;
   delay: number;
 }
@@ -34,9 +34,8 @@ const ISLANDS: IslandConfig[] = [
     id: "lesson-map",
     title: "BELAJAR",
     image: "./assets/art/momo-island-belajar.png",
-    gradient: "linear-gradient(180deg, #A3E635 0%, #22C55E 100%)",
-    lip: "#15803D",
-    shadowRgba: "rgba(21, 128, 61, 0.28)",
+    variant: "green",
+    lip: "#0F1F4B",
     voice: "Ayo belajar seru bareng Momo!",
     delay: 0,
   },
@@ -44,9 +43,8 @@ const ISLANDS: IslandConfig[] = [
     id: "games-grid",
     title: "MAIN",
     image: "./assets/art/koko-island-main.png",
-    gradient: "linear-gradient(180deg, #C084FC 0%, #7E22CE 100%)",
-    lip: "#581C87",
-    shadowRgba: "rgba(88, 28, 135, 0.28)",
+    variant: "purple",
+    lip: "#0F1F4B",
     voice: "Kita main game seru yuk!",
     delay: 0.2,
   },
@@ -54,9 +52,8 @@ const ISLANDS: IslandConfig[] = [
     id: "tap-object",
     title: "TEBAK",
     image: "./assets/art/piko-island-tebak.png",
-    gradient: "linear-gradient(180deg, #38BDF8 0%, #0284C7 100%)",
-    lip: "#0369A1",
-    shadowRgba: "rgba(3, 105, 161, 0.28)",
+    variant: "cyan",
+    lip: "#0F1F4B",
     voice: "Ayo main tebak gambar!",
     delay: 0.4,
   },
@@ -64,9 +61,8 @@ const ISLANDS: IslandConfig[] = [
     id: "coloring",
     title: "MEWARNAI",
     image: "./assets/art/lulu-island-mewarnai.png",
-    gradient: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)",
-    lip: "#9F1239",
-    shadowRgba: "rgba(159, 18, 57, 0.28)",
+    variant: "coral",
+    lip: "#0F1F4B",
     voice: "Ayo mewarnai bareng Lulu!",
     delay: 0.6,
   },
@@ -192,8 +188,9 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-          <motion.button
-            whileTap={{ scale: 0.92, y: 2 }}
+          <ToyButton
+            variant={"gold" as ToyVariant}
+            size="sm"
             onPointerDown={(e) => {
               e.stopPropagation();
               unlockAudio();
@@ -201,28 +198,9 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
               void impactLight();
               onNavigate("sticker-book");
             }}
-            style={{
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "5px 12px",
-              borderRadius: 999,
-              background: "linear-gradient(180deg, #FBBF24 0%, #D97706 100%)",
-              border: "2.5px solid #FFFFFF",
-              boxShadow: "0 3px 0 #92400E",
-            }}
           >
             <GiftIcon size={14} color="#FFFFFF" />
-            <span
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 900,
-                fontSize: 11,
-                color: "#FFFFFF",
-                textShadow: "0 1.5px 0 #78350F",
-              }}
-            >
+            <span style={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: 11.5 }}>
               Buku Stiker · {unlockedStickersCount}/{STICKERS.length}
             </span>
             {canOpenGift && (
@@ -233,7 +211,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                   padding: "1px 6px",
                   borderRadius: 999,
                   backgroundColor: "#E11D48",
-                  border: "1.5px solid #FFFFFF",
+                  border: "1.5px solid #0F1F4B",
                   fontFamily: "var(--font-display)",
                   fontWeight: 900,
                   fontSize: 9,
@@ -243,7 +221,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                 KADO BARU!
               </motion.span>
             )}
-          </motion.button>
+          </ToyButton>
 
           {isGrandChampion && (
             <div
@@ -254,8 +232,8 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                 padding: "5px 10px",
                 borderRadius: 999,
                 backgroundColor: "#FEF3C7",
-                border: "2.5px solid #FFFFFF",
-                boxShadow: "0 3px 0 #B45309",
+                border: "2.5px solid #0F1F4B",
+                boxShadow: "0 3px 0 #0F1F4B",
               }}
             >
               <CrownIcon size={13} color="#D97706" />
@@ -290,34 +268,17 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
         {[0, 2].map((rowStart) => (
           <div key={rowStart} style={{ display: "flex", gap: 14 }}>
             {ISLANDS.slice(rowStart, rowStart + 2).map((island) => (
-              <motion.button
+              <ToyCard
                 key={island.id}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.91, y: 5 }}
+                variant={island.variant}
                 animate={{ y: [0, -5, 0] }}
                 transition={{
                   y: { duration: 2.6, delay: island.delay, repeat: Infinity, ease: "easeInOut" },
                 }}
                 aria-label={island.title}
                 onPointerDown={() => handleIslandTap(island.id, island.voice)}
-                style={{
-                  position: "relative",
-                  flex: 1,
-                  height: 132,
-                  borderRadius: 26,
-                  background: island.gradient,
-                  border: "4px solid #FFFFFF",
-                  boxShadow: `0 7px 0 ${island.lip}, 0 12px 20px ${island.shadowRgba}`,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  gap: 2,
-                  padding: "6px 8px 10px",
-                  overflow: "hidden",
-                }}
+                style={{ flex: 1, height: 134 }}
               >
-                <GlossBar insetX={16} top={5} height={10} opacity={0.42} />
                 <img
                   src={island.image}
                   alt={island.title}
@@ -328,13 +289,13 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                   style={{
                     fontSize: 17,
                     color: "#FFFFFF",
-                    textShadow: `0 2px 0 ${island.lip}`,
+                    textShadow: `1.5px 0 0 ${island.lip}, -1.5px 0 0 ${island.lip}, 0 1.5px 0 ${island.lip}, 0 -1.5px 0 ${island.lip}, 0 2.5px 0 ${island.lip}`,
                     position: "relative",
                   }}
                 >
                   {island.title}
                 </div>
-              </motion.button>
+              </ToyCard>
             ))}
           </div>
         ))}
@@ -351,80 +312,34 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
           gap: 9,
         }}
       >
-        <motion.button
-          whileTap={{ scale: 0.93, y: 5 }}
-          animate={{ scale: [1, 1.025, 1] }}
-          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+        <ToyButton
+          variant="cyan"
+          size="lg"
+          fullWidth
+          sheen
+          pulse
           onPointerDown={() => handleIslandTap("lesson-map", "Yey! Ayo mulai petualangan!")}
-          style={{
-            position: "relative",
-            width: "100%",
-            height: 54,
-            borderRadius: 999,
-            background: "linear-gradient(180deg, #38BDF8 0%, #0284C7 100%)",
-            border: "4px solid #FFFFFF",
-            boxShadow: "0 6px 0 #0369A1, 0 12px 22px rgba(3, 105, 161, 0.35)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            overflow: "hidden",
-          }}
         >
-          <GlossBar insetX={22} top={5} height={11} opacity={0.45} />
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="white" style={{ position: "relative" }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="white" style={{ filter: "drop-shadow(0 2px 0 #0F1F4B)" }}>
             <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
           </svg>
-          <span
-            className="titan-clean"
-            style={{
-              fontSize: 22,
-              color: "#FFFFFF",
-              textShadow: "0 3px 0 #0369A1",
-              position: "relative",
-            }}
-          >
-            MULAI MAIN
-          </span>
-        </motion.button>
+          <span style={{ fontSize: 22 }}>MULAI MAIN</span>
+        </ToyButton>
 
-        <motion.button
-          whileTap={{ scale: 0.94, y: 4 }}
+        <ToyButton
+          variant="gold"
+          size="md"
+          fullWidth
           onPointerDown={() => handleIslandTap("games-grid", "Kita main game seru yuk!")}
-          style={{
-            position: "relative",
-            width: "100%",
-            height: 48,
-            borderRadius: 999,
-            background: "linear-gradient(180deg, #FBBF24 0%, #D97706 100%)",
-            border: "3.5px solid #FFFFFF",
-            boxShadow: "0 5px 0 #92400E, 0 10px 18px rgba(146, 64, 14, 0.28)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 9,
-            overflow: "hidden",
-          }}
         >
-          <GlossBar insetX={22} top={4} height={9} opacity={0.42} />
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="white" style={{ position: "relative" }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white" style={{ filter: "drop-shadow(0 2px 0 #0F1F4B)" }}>
             <rect x="3" y="3" width="8" height="8" rx="2.5" />
             <rect x="13" y="3" width="8" height="8" rx="2.5" />
             <rect x="3" y="13" width="8" height="8" rx="2.5" />
             <rect x="13" y="13" width="8" height="8" rx="2.5" />
           </svg>
-          <span
-            className="titan-clean"
-            style={{
-              fontSize: 19,
-              color: "#FFFFFF",
-              textShadow: "0 2.5px 0 #92400E",
-              position: "relative",
-            }}
-          >
-            PILIH GAME
-          </span>
-        </motion.button>
+          <span style={{ fontSize: 19 }}>PILIH GAME</span>
+        </ToyButton>
       </div>
 
       <GhostHandHint visible={showHint} x="50%" y="83%" />

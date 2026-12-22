@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArtItemId, ItemArt } from "../components/GameIllustrations";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
+import { CandyGlint, ToyProgressBar } from "../components/GameUI";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
-import { CheckIcon, StarIcon } from "../components/Icons";
+import { CheckIcon } from "../components/Icons";
 import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
 import { playBoing, playComboFanfare, speakId, speakRandomPraise, speakRandomRetry, unlockAudio } from "../utils/audio";
 import { buildOddOneOutRounds } from "../utils/gameLogic";
@@ -103,53 +104,12 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
         onOpenSettings={onOpenSettings}
       />
 
-      {/* Sugar Rush Progress Bar */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 20px 8px", zIndex: 15 }}>
-        <div
-          style={{
-            flex: 1,
-            height: 22,
-            padding: 3,
-            borderRadius: 999,
-            backgroundColor: isChampion ? "#3B0764" : "#064E3B",
-            border: "3px solid #FFFFFF",
-            overflow: "hidden",
-          }}
-        >
-          <motion.div
-            animate={{ width: `${progressPct}%` }}
-            transition={{ type: "spring", stiffness: 260, damping: 22 }}
-            style={{
-              height: "100%",
-              borderRadius: 999,
-              background: "linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)",
-            }}
-          />
-        </div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-            padding: "4px 10px",
-            borderRadius: 999,
-            backgroundColor: "#FFFFFF",
-            border: "2.5px solid #FDE047",
-          }}
-        >
-          <StarIcon size={14} color="#F59E0B" />
-          <span
-            style={{
-              fontFamily: "var(--font-display)",
-              fontWeight: 900,
-              fontSize: 13,
-              color: isChampion ? "#4C1D95" : "#065F46",
-            }}
-          >
-            {roundIdx + 1}/{rounds.length}
-          </span>
-        </div>
-      </div>
+      <ToyProgressBar
+        current={roundIdx + 1}
+        total={rounds.length}
+        color="gold"
+        progressOverride={progressPct}
+      />
 
       <GamePromptBanner
         text={isChampion ? "Tantangan Juara: Cari Beda!" : "Cari yang Beda!"}
@@ -189,7 +149,7 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
                         ? { scale: [1, 1.09, 1.04], rotate: [0, -3, 3, 0], opacity: 1, y: 0 }
                         : { scale: 1, opacity: 1, x: 0, y: 0 }
                   }
-                  whileTap={{ scale: 0.9, y: 5 }}
+                  whileTap={{ scaleX: 1.045, scaleY: 0.91, y: 4 }}
                   transition={{
                     duration: isWrong || isCorrect ? 0.35 : 0.3,
                     delay: isWrong || isCorrect ? 0 : idx * 0.05,
@@ -198,19 +158,36 @@ export const OddOneOutGame: React.FC<OddOneOutGameProps> = ({
                   style={{
                     position: "relative",
                     flex: 1,
-                    borderRadius: 26,
-                    backgroundColor: isCorrect ? "#FFFBEB" : "#FFFFFF",
-                    border: isCorrect ? "4px solid #FFE135" : "4px solid #FFFFFF",
+                    borderRadius: 24,
+                    backgroundColor: isCorrect ? "#D97706" : "#CBD5E1",
+                    border: isCorrect ? "3.5px solid #FDE047" : "3px solid #0F1F4B",
+                    padding: 0,
+                    paddingBottom: 6,
                     boxShadow: isCorrect
-                      ? "0 7px 0 #D97706, 0 0 0 4px #FFFFFF"
-                      : "0 7px 0 #065F46, 0 12px 20px rgba(18,21,31,0.16)",
-                    padding: 12,
+                      ? "0 0 0 3px #0F1F4B, 0 10px 20px rgba(15,31,75,0.28)"
+                      : "0 8px 16px rgba(15,31,75,0.24)",
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
+                    alignItems: "stretch",
+                    justifyContent: "stretch",
+                    overflow: "hidden",
                   }}
                 >
-                  <ItemArt id={item} width="100%" height="100%" borderRadius={18} />
+                  <div
+                    style={{
+                      position: "relative",
+                      flex: 1,
+                      borderRadius: 20,
+                      backgroundColor: isCorrect ? "#FFFBEB" : "#FFFFFF",
+                      padding: 10,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <CandyGlint top={5} left={10} width={16} height={4} />
+                    <ItemArt id={item} width="100%" height="100%" borderRadius={16} />
+                  </div>
 
                   <AnimatePresence>
                     {isCorrect && (

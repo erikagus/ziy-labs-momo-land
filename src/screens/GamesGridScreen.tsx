@@ -1,8 +1,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { SideLocomotiveSvg, SideWagonBaseSvg } from "../components/CandyTrainArt";
+import { CandyGlint, ToyIconButton } from "../components/GameUI";
 import { StarIcon } from "../components/Icons";
-import { GlossBar } from "../components/JuiceEffects";
 import { ScreenId } from "../types";
 import { playSquishPop, playStarFly, playTouchSparkle, speakId, unlockAudio } from "../utils/audio";
 import { impactLight, impactMedium } from "../utils/haptics";
@@ -22,21 +22,6 @@ interface GameTile {
   preview: React.ReactNode;
   voice: string;
 }
-
-const WOOD_ROUND_BTN: React.CSSProperties = {
-  position: "relative",
-  width: 40,
-  height: 40,
-  borderRadius: 999,
-  background: "linear-gradient(180deg, #C6712E 0%, #9E4F16 100%)",
-  border: "2.5px solid #F3B77B",
-  boxShadow: "0 3px 0 #6B310B, 0 5px 10px rgba(69,26,3,0.28)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  flexShrink: 0,
-  overflow: "hidden",
-};
 
 const SCENE_BASE: React.CSSProperties = {
   position: "relative",
@@ -559,8 +544,9 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
           flexShrink: 0,
         }}
       >
-        <motion.button
-          whileTap={{ scale: 0.88, y: 2 }}
+        <ToyIconButton
+          variant="wood"
+          size={40}
           aria-label="Kembali"
           onPointerDown={() => {
             unlockAudio();
@@ -568,9 +554,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
             void impactLight();
             onBack();
           }}
-          style={WOOD_ROUND_BTN}
         >
-          <GlossBar insetX={7} top={3} height={6} opacity={0.32} />
           <svg
             width="20"
             height="20"
@@ -580,11 +564,10 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
             strokeWidth="3.2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            style={{ position: "relative" }}
           >
             <path d="M15 18L9 12L15 6" />
           </svg>
-        </motion.button>
+        </ToyIconButton>
 
         <div
           className="titan-clean"
@@ -637,8 +620,9 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
             </span>
           </motion.button>
 
-          <motion.button
-            whileTap={{ scale: 0.88, y: 2 }}
+          <ToyIconButton
+            variant="wood"
+            size={40}
             aria-label="Pengaturan Orang Tua"
             onPointerDown={() => {
               unlockAudio();
@@ -646,13 +630,11 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
               void impactLight();
               onOpenSettings();
             }}
-            style={WOOD_ROUND_BTN}
           >
-            <GlossBar insetX={7} top={3} height={6} opacity={0.32} />
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="#FFFFFF" style={{ position: "relative" }}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="#FFFFFF">
               <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" />
             </svg>
-          </motion.button>
+          </ToyIconButton>
         </div>
       </div>
 
@@ -753,38 +735,52 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
               {/* Layered 3D Mini-Scene Thumbnail */}
               {tile.preview}
 
-              {/* Dual Glossy Pill Footer Row */}
+              {/* Dual Glossy Cartoon Pill Footer Row */}
               <div style={{ display: "flex", gap: 6, width: "100%", minWidth: 0 }}>
                 <div
                   style={{
                     position: "relative",
                     flex: 1,
                     minWidth: 0,
-                    height: 27,
-                    padding: "0 4px",
+                    height: 29,
                     borderRadius: 999,
-                    background: "linear-gradient(180deg, #60A5FA 0%, #3B82F6 100%)",
-                    boxShadow: "0 3px 0 #1D4ED8",
+                    backgroundColor: "#113794",
+                    border: "2px solid #0F1F4B",
+                    paddingBottom: 3,
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
                     overflow: "hidden",
                   }}
                 >
-                  <GlossBar insetX={8} top={2} height={5} opacity={0.42} />
-                  <span
+                  <div
                     style={{
-                      fontFamily: "var(--font-display)",
-                      fontWeight: 900,
-                      fontSize: 9.5,
-                      color: "#FFFFFF",
-                      letterSpacing: "0.02em",
-                      whiteSpace: "nowrap",
                       position: "relative",
+                      flex: 1,
+                      borderRadius: 999,
+                      background: "linear-gradient(180deg, #60A5FA 0%, #2B7BFF 100%)",
+                      boxShadow: "inset 0 1.5px 0 rgba(255,255,255,0.62)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "0 4px",
+                      overflow: "hidden",
                     }}
                   >
-                    {tile.tag}
-                  </span>
+                    <CandyGlint top={2} left={6} width={9} height={3} />
+                    <span
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontWeight: 900,
+                        fontSize: 9.5,
+                        color: "#FFFFFF",
+                        letterSpacing: "0.02em",
+                        whiteSpace: "nowrap",
+                        textShadow: "0 1px 0 #0F1F4B",
+                        position: "relative",
+                      }}
+                    >
+                      {tile.tag}
+                    </span>
+                  </div>
                 </div>
 
                 <div
@@ -792,34 +788,47 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
                     position: "relative",
                     flex: 1,
                     minWidth: 0,
-                    height: 27,
-                    padding: "0 4px",
+                    height: 29,
                     borderRadius: 999,
-                    background: tile.isNew
-                      ? "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)"
-                      : "linear-gradient(180deg, #86EFAC 0%, #22C55E 100%)",
-                    boxShadow: tile.isNew ? "0 3px 0 #9F1239" : "0 3px 0 #15803D",
+                    backgroundColor: tile.isNew ? "#9F1239" : "#0F7A21",
+                    border: "2px solid #0F1F4B",
+                    paddingBottom: 3,
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
                     overflow: "hidden",
                   }}
                 >
-                  <GlossBar insetX={8} top={2} height={5} opacity={0.42} />
-                  <span
+                  <div
                     style={{
-                      fontFamily: "var(--font-display)",
-                      fontWeight: 900,
-                      fontSize: 10.5,
-                      color: "#FFFFFF",
-                      letterSpacing: "0.03em",
-                      whiteSpace: "nowrap",
-                      textShadow: tile.isNew ? "0 1px 0 #881337" : "0 1px 0 #14532D",
                       position: "relative",
+                      flex: 1,
+                      borderRadius: 999,
+                      background: tile.isNew
+                        ? "linear-gradient(180deg, #FF8FA3 0%, #FF4D6D 100%)"
+                        : "linear-gradient(180deg, #86F85E 0%, #22C55E 100%)",
+                      boxShadow: "inset 0 1.5px 0 rgba(255,255,255,0.62)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "0 4px",
+                      overflow: "hidden",
                     }}
                   >
-                    MAIN
-                  </span>
+                    <CandyGlint top={2} left={6} width={9} height={3} />
+                    <span
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontWeight: 900,
+                        fontSize: 10.5,
+                        color: "#FFFFFF",
+                        letterSpacing: "0.03em",
+                        whiteSpace: "nowrap",
+                        textShadow: "0 1px 0 #0F1F4B",
+                        position: "relative",
+                      }}
+                    >
+                      MAIN
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

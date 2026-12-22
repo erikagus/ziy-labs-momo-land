@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ART_REGISTRY, ItemArt } from "../components/GameIllustrations";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
+import { CandyGlint } from "../components/GameUI";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
 import { CheckIcon, StarIcon } from "../components/Icons";
 import { ConfettiBurst, FloatingStarPop, GlossBar } from "../components/JuiceEffects";
@@ -224,7 +225,7 @@ export const ShadowMatchGame: React.FC<ShadowMatchGameProps> = ({
           return (
             <motion.button
               key={`${roundIdx}-${optId}`}
-              whileTap={{ scale: 0.92, y: 3 }}
+              whileTap={{ scaleX: 1.045, scaleY: 0.91, y: 3 }}
               animate={
                 isRevealed
                   ? { scale: [1, 1.1, 1] }
@@ -232,37 +233,51 @@ export const ShadowMatchGame: React.FC<ShadowMatchGameProps> = ({
                     ? { x: [-7, 7, -5, 5, 0] }
                     : { scale: 1 }
               }
-              transition={{ duration: 0.35 }}
+              transition={{ type: "spring", stiffness: 520, damping: 18 }}
               aria-label={meta.label}
               onPointerDown={() => handlePick(optId)}
               style={{
                 position: "relative",
-                height: 132,
+                height: 134,
                 borderRadius: 24,
-                backgroundColor: isRevealed ? "#DCFCE7" : "#FFFFFF",
-                border: isRevealed ? "4px solid #22C55E" : "4px solid #FFFFFF",
-                boxShadow: isFinale
-                  ? "0 6px 0 #064E3B, 0 10px 18px rgba(0,0,0,0.2)"
-                  : "0 6px 0 #312E81, 0 10px 18px rgba(0,0,0,0.24)",
+                backgroundColor: isRevealed ? "#16A34A" : "#CBD5E1",
+                border: isRevealed ? "3px solid #0F1F4B" : "3px solid #0F1F4B",
+                padding: 0,
+                paddingBottom: 6,
+                boxShadow: "0 8px 16px rgba(15,31,75,0.28)",
                 display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 4,
-                padding: 8,
+                alignItems: "stretch",
+                justifyContent: "stretch",
               }}
             >
-              <ItemArt id={optId} size={82} borderRadius={16} />
-              <span
+              <div
                 style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 900,
-                  fontSize: 13,
-                  color: "#1E1B4B",
+                  position: "relative",
+                  flex: 1,
+                  borderRadius: 20,
+                  backgroundColor: isRevealed ? "#DCFCE7" : "#FFFFFF",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 4,
+                  padding: 8,
+                  overflow: "hidden",
                 }}
               >
-                {meta.label}
-              </span>
+                <CandyGlint top={5} left={10} width={16} height={4} />
+                <ItemArt id={optId} size={80} borderRadius={16} />
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontWeight: 900,
+                    fontSize: 13,
+                    color: "#0F1F4B",
+                  }}
+                >
+                  {meta.label}
+                </span>
+              </div>
 
               {isRevealed && (
                 <div
@@ -274,8 +289,8 @@ export const ShadowMatchGame: React.FC<ShadowMatchGameProps> = ({
                     height: 34,
                     borderRadius: 999,
                     backgroundColor: "#22C55E",
-                    border: "3px solid #FFFFFF",
-                    boxShadow: "0 3px 0 #14532D",
+                    border: "2.8px solid #0F1F4B",
+                    boxShadow: "0 3px 0 #0F1F4B",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",

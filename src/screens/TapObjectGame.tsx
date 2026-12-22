@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ART_REGISTRY, ArtItemId, ItemArt } from "../components/GameIllustrations";
 import { BannerTheme, GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
+import { ToyProgressBar } from "../components/GameUI";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
-import { CheckIcon, StarIcon } from "../components/Icons";
+import { CheckIcon } from "../components/Icons";
 import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
 import { playBoing, playComboFanfare, speakId, speakRandomPraise, speakRandomRetry, unlockAudio } from "../utils/audio";
 import { impactLight, notifySuccess } from "../utils/haptics";
@@ -253,54 +254,12 @@ export const TapObjectGame: React.FC<TapObjectGameProps> = ({
         onOpenSettings={onOpenSettings}
       />
 
-      {/* Sugar Rush Progress Bar */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 20px 8px", zIndex: 15 }}>
-        <div
-          style={{
-            flex: 1,
-            height: 22,
-            padding: 3,
-            borderRadius: 999,
-            backgroundColor: pool.trackColor,
-            border: "3px solid #FFFFFF",
-            boxShadow: "0 3px 0 rgba(0,0,0,0.22)",
-            overflow: "hidden",
-          }}
-        >
-          <motion.div
-            animate={{ width: `${progressPct}%` }}
-            transition={{ type: "spring", stiffness: 260, damping: 22 }}
-            style={{
-              height: "100%",
-              borderRadius: 999,
-              background: "linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)",
-            }}
-          />
-        </div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-            padding: "4px 10px",
-            borderRadius: 999,
-            backgroundColor: "#FFFFFF",
-            border: "2.5px solid #FDE047",
-          }}
-        >
-          <StarIcon size={14} color="#F59E0B" />
-          <span
-            style={{
-              fontFamily: "var(--font-display)",
-              fontWeight: 900,
-              fontSize: 13,
-              color: pool.cardShadow,
-            }}
-          >
-            {roundIdx + 1}/{rounds.length}
-          </span>
-        </div>
-      </div>
+      <ToyProgressBar
+        current={roundIdx + 1}
+        total={rounds.length}
+        color="gold"
+        progressOverride={progressPct}
+      />
 
       <GamePromptBanner
         text={`Ketuk "${current.label}"`}

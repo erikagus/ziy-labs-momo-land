@@ -9,9 +9,10 @@ import {
 import { ART_REGISTRY, ArtItemId, ItemArt } from "../components/GameIllustrations";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
+import { CandyGlint } from "../components/GameUI";
 import { GhostHandHint, useIdleHint } from "../components/GhostHandHint";
 import { CheckIcon, StarIcon } from "../components/Icons";
-import { ConfettiBurst, FloatingStarPop, GlossBar } from "../components/JuiceEffects";
+import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
 import {
   playBoing,
   playComboFanfare,
@@ -365,7 +366,7 @@ export const PatternTrainGame: React.FC<PatternTrainGameProps> = ({
           return (
             <motion.button
               key={`${roundIdx}-opt-${optId}`}
-              whileTap={{ scale: 0.9, y: 4 }}
+              whileTap={{ scaleX: 1.045, scaleY: 0.91, y: 4 }}
               animate={
                 isChosenCorrect
                   ? { scale: [1, 1.12, 1] }
@@ -373,41 +374,56 @@ export const PatternTrainGame: React.FC<PatternTrainGameProps> = ({
                     ? { x: [-6, 6, -5, 5, 0] }
                     : { scale: 1 }
               }
-              transition={{ duration: 0.35 }}
+              transition={{ type: "spring", stiffness: 520, damping: 18 }}
               aria-label={meta.label}
               onPointerDown={() => handlePick(optId)}
               style={{
                 position: "relative",
                 flex: 1,
-                height: 122,
-                borderRadius: 24,
-                background: isChosenCorrect
-                  ? "linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)"
-                  : "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)",
-                border: "4px solid #FFFFFF",
-                boxShadow: isChosenCorrect
-                  ? "0 6px 0 #14532D"
-                  : "0 6px 0 #0369A1, 0 10px 18px rgba(0,0,0,0.18)",
+                height: 124,
+                borderRadius: 22,
+                backgroundColor: isChosenCorrect ? "#0F7A21" : "#CBD5E1",
+                border: "3px solid #0F1F4B",
+                padding: 0,
+                paddingBottom: 6,
+                boxShadow: "0 8px 16px rgba(15,31,75,0.22)",
                 display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 4,
+                alignItems: "stretch",
+                justifyContent: "stretch",
                 overflow: "hidden",
               }}
             >
-              <GlossBar insetX={14} top={4} height={8} opacity={0.45} />
-              <ItemArt id={optId as ArtItemId} size={68} borderRadius={14} />
-              <span
+              <div
                 style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 900,
-                  fontSize: 12,
-                  color: isChosenCorrect ? "#FFFFFF" : "#1E293B",
+                  position: "relative",
+                  flex: 1,
+                  borderRadius: 18,
+                  background: isChosenCorrect
+                    ? "linear-gradient(180deg, #86F85E 0%, #22C55E 100%)"
+                    : "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)",
+                  boxShadow: "inset 0 2.5px 0 rgba(255,255,255,0.8)",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 4,
+                  overflow: "hidden",
                 }}
               >
-                {meta.label}
-              </span>
+                <CandyGlint top={5} left={10} width={16} height={4} />
+                <ItemArt id={optId as ArtItemId} size={66} borderRadius={14} />
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontWeight: 900,
+                    fontSize: 12,
+                    color: isChosenCorrect ? "#FFFFFF" : "#0F1F4B",
+                    textShadow: isChosenCorrect ? "0 1.5px 0 #0F1F4B" : "none",
+                  }}
+                >
+                  {meta.label}
+                </span>
+              </div>
               {isChosenCorrect && (
                 <div
                   style={{
@@ -418,12 +434,13 @@ export const PatternTrainGame: React.FC<PatternTrainGameProps> = ({
                     height: 24,
                     borderRadius: 999,
                     backgroundColor: "#FFFFFF",
+                    border: "2px solid #0F1F4B",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  <CheckIcon size={15} color="#15803D" />
+                  <CheckIcon size={14} color="#15803D" />
                 </div>
               )}
             </motion.button>
