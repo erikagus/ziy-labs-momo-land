@@ -446,62 +446,66 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
       ),
     },
     {
-      id: "piano-rainbow",
-      title: "Piano Pelangi",
-      tag: "MUSIK",
+      id: "bubble-wash",
+      title: "Mandi Busa",
+      tag: "SERU",
       isNew: true,
-      voice: "Ayo main piano pelangi!",
+      voice: "Kita main game seru yuk!",
       preview: (
         <div
           style={{
             ...SCENE_BASE,
-            backgroundImage: 'url("./assets/art/bg-quiz-purple.png")',
+            backgroundImage: 'url("./assets/art/bg-bubble-wash.png")',
             backgroundSize: "cover",
-            backgroundPosition: "center",
+            backgroundPosition: "center 68%",
             display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            padding: "4px 6px 5px",
+            alignItems: "flex-end",
+            justifyContent: "center",
+            padding: "4px 6px 6px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "center", marginBottom: -8, zIndex: 1 }}>
-            <img
-              src="./assets/art/momo-celebrate-win.png"
-              alt="Momo"
-              style={{ width: 42, height: 42, objectFit: "contain" }}
-            />
-            <img
-              src="./assets/art/lulu-island-mewarnai.png"
-              alt="Lulu"
-              style={{ width: 38, height: 38, objectFit: "contain", marginLeft: -6 }}
-            />
-          </div>
+          <img
+            src="./assets/koko-dino.png"
+            alt="Koko"
+            style={{ width: 58, height: 58, objectFit: "contain", zIndex: 1 }}
+          />
+          <img
+            src="./assets/art/toy-sponge.png"
+            alt="Spons"
+            style={{
+              width: 34,
+              height: 34,
+              objectFit: "contain",
+              marginLeft: -10,
+              marginBottom: 14,
+              zIndex: 2,
+              filter: "drop-shadow(0 3px 4px rgba(15,31,75,0.22))",
+            }}
+          />
           <div
             style={{
-              position: "relative",
-              zIndex: 2,
-              display: "flex",
-              alignItems: "flex-end",
-              gap: 3,
-              width: "100%",
-              height: 36,
+              position: "absolute",
+              top: 8,
+              left: 10,
+              width: 14,
+              height: 14,
+              borderRadius: 999,
+              background: "radial-gradient(circle at 30% 30%, #FFFFFF 0%, rgba(186,230,253,0.75) 100%)",
+              border: "1.5px solid #FFFFFF",
             }}
-          >
-            {["#FB7185", "#FB923C", "#FACC15", "#4ADE80", "#38BDF8", "#C084FC"].map((c, i) => (
-              <div
-                key={c}
-                style={{
-                  flex: 1,
-                  height: 34 - i * 2,
-                  borderRadius: 5,
-                  backgroundColor: c,
-                  border: "1.5px solid #FFFFFF",
-                  boxShadow: "0 2px 0 rgba(30,27,75,0.45)",
-                }}
-              />
-            ))}
-          </div>
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 14,
+              right: 12,
+              width: 18,
+              height: 18,
+              borderRadius: 999,
+              background: "radial-gradient(circle at 30% 30%, #FFFFFF 0%, rgba(252,231,243,0.8) 100%)",
+              border: "1.5px solid #FFFFFF",
+            }}
+          />
         </div>
       ),
     },

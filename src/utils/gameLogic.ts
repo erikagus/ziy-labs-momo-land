@@ -234,89 +234,64 @@ export function buildPatternRounds(
   return rounds;
 }
 
-export interface RainbowNoteDef {
-  index: number;
-  solfege: string;
-  label: string;
-  freq: number;
-  color: string;
-  shade: string;
-  lip: string;
+export interface BubbleWashRoundDef {
+  id: "koko" | "lulu" | "momo";
+  name: string;
+  image: string;
 }
 
-export const RAINBOW_NOTES: readonly RainbowNoteDef[] = [
-  { index: 0, solfege: "Do", label: "C", freq: 523.25, color: "#FB7185", shade: "#E11D48", lip: "#9F1239" },
-  { index: 1, solfege: "Re", label: "D", freq: 587.33, color: "#FB923C", shade: "#EA580C", lip: "#9A3412" },
-  { index: 2, solfege: "Mi", label: "E", freq: 659.25, color: "#FACC15", shade: "#EAB308", lip: "#A16207" },
-  { index: 3, solfege: "Fa", label: "F", freq: 698.46, color: "#4ADE80", shade: "#16A34A", lip: "#14532D" },
-  { index: 4, solfege: "Sol", label: "G", freq: 783.99, color: "#38BDF8", shade: "#0284C7", lip: "#0369A1" },
-  { index: 5, solfege: "La", label: "A", freq: 880.0, color: "#818CF8", shade: "#4F46E5", lip: "#312E81" },
-  { index: 6, solfege: "Si", label: "B", freq: 987.77, color: "#C084FC", shade: "#9333EA", lip: "#581C87" },
+export type BubbleWashPhase = "scrub" | "rinse" | "sparkle";
+
+export interface BubbleWashState {
+  roundIndex: number;
+  phase: BubbleWashPhase;
+  cleanedSpots: number[];
+  rinseProgress: number;
+}
+
+export const MUD_SPOT_COUNT = 6;
+
+export const BUBBLE_WASH_ROUNDS: readonly BubbleWashRoundDef[] = [
+  { id: "koko", name: "Koko", image: "./assets/koko-dino.png" },
+  { id: "lulu", name: "Lulu", image: "./assets/lulu-elephant.png" },
+  { id: "momo", name: "Momo", image: "./assets/momo-fullbody.png" },
 ];
 
-export interface RainbowSongDef {
-  id: string;
-  title: string;
-  notes: readonly number[];
+export function createBubbleWashRound(roundIndex: number): BubbleWashState {
+  const clamped = Math.max(0, Math.min(BUBBLE_WASH_ROUNDS.length - 1, roundIndex));
+  return {
+    roundIndex: clamped,
+    phase: "scrub",
+    cleanedSpots: [],
+    rinseProgress: 0,
+  };
 }
 
-export const RAINBOW_SONGS: readonly RainbowSongDef[] = [
-  { id: "bintang-kecil", title: "Bintang Kecil", notes: [0, 0, 4, 4, 5, 5, 4] },
-  { id: "pelangi-ceria", title: "Pelangi Ceria", notes: [2, 2, 3, 4, 4, 3, 2] },
-  { id: "tangga-pelangi", title: "Tangga Pelangi", notes: [0, 1, 2, 3, 4, 5, 6] },
-];
+export function scrubMudSpot(state: BubbleWashState, spotIndex: number): BubbleWashState {
+  if (state.phase !== "scrub") return state;
+  if (spotIndex < 0 || spotIndex >= MUD_SPOT_COUNT) return state;
+  if (state.cleanedSpots.includes(spotIndex)) return state;
 
-export interface SongAdvanceResult {
-  matched: boolean;
-  songCompleted: boolean;
-  allCompleted: boolean;
-  nextSongIndex: number;
-  nextStepIndex: number;
-}
-
-export function advanceSongStep(
-  songIndex: number,
-  stepIndex: number,
-  tappedNoteIndex: number
-): SongAdvanceResult {
-  const song = RAINBOW_SONGS[songIndex];
-  if (!song || song.notes[stepIndex] !== tappedNoteIndex) {
-    return {
-      matched: false,
-      songCompleted: false,
-      allCompleted: false,
-      nextSongIndex: songIndex,
-      nextStepIndex: stepIndex,
-    };
-  }
-
-  const isLastStep = stepIndex >= song.notes.length - 1;
-  if (!isLastStep) {
-    return {
-      matched: true,
-      songCompleted: false,
-      allCompleted: false,
-      nextSongIndex: songIndex,
-      nextStepIndex: stepIndex + 1,
-    };
-  }
-
-  const isLastSong = songIndex >= RAINBOW_SONGS.length - 1;
-  if (isLastSong) {
-    return {
-      matched: true,
-      songCompleted: true,
-      allCompleted: true,
-      nextSongIndex: songIndex,
-      nextStepIndex: stepIndex,
-    };
-  }
+  const cleanedSpots = [...state.cleanedSpots, spotIndex];
+  const nextPhase: BubbleWashPhase =
+    cleanedSpots.length >= MUD_SPOT_COUNT ? "rinse" : "scrub";
 
   return {
-    matched: true,
-    songCompleted: true,
-    allCompleted: false,
-    nextSongIndex: songIndex + 1,
-    nextStepIndex: 0,
+    ...state,
+    cleanedSpots,
+    phase: nextPhase,
+  };
+}
+
+export function rinseBubbles(state: BubbleWashState, amount: number): BubbleWashState {
+  if (state.phase !== "rinse" || amount <= 0) return state;
+
+  const rinseProgress = Math.min(100, Math.round(state.rinseProgress + amount));
+  const nextPhase: BubbleWashPhase = rinseProgress >= 100 ? "sparkle" : "rinse";
+
+  return {
+    ...state,
+    rinseProgress,
+    phase: nextPhase,
   };
 }

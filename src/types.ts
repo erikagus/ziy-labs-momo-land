@@ -13,7 +13,7 @@ export type ScreenId =
   | "color-pop"
   | "shadow-match"
   | "pattern-train"
-  | "piano-rainbow"
+  | "bubble-wash"
   | "sticker-book"
   | "celebration"
   | "parent-gate"
@@ -30,7 +30,7 @@ export type MiniGameId =
   | "color-pop"
   | "shadow-match"
   | "pattern-train"
-  | "piano-rainbow";
+  | "bubble-wash";
 
 export type CharacterId = "momo" | "koko" | "lulu" | "piko";
 

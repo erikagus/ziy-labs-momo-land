@@ -14,7 +14,7 @@ const VALID_GAMES: readonly MiniGameId[] = [
   "color-pop",
   "shadow-match",
   "pattern-train",
-  "piano-rainbow",
+  "bubble-wash",
 ];
 
 export const DEFAULT_APP_STATE: AppState = {

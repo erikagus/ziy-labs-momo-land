@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { TapSparkleLayer } from "./components/JuiceEffects";
+import { BubbleWashGame } from "./screens/BubbleWashGame";
 import { CelebrationScreen } from "./screens/CelebrationScreen";
 import { ColorPopGame } from "./screens/ColorPopGame";
 import { ColoringScreen } from "./screens/ColoringScreen";
@@ -16,7 +17,6 @@ import { OddOneOutGame } from "./screens/OddOneOutGame";
 import { ParentCornerScreen } from "./screens/ParentCornerScreen";
 import { ParentalGateScreen } from "./screens/ParentalGateScreen";
 import { PatternTrainGame } from "./screens/PatternTrainGame";
-import { PianoRainbowGame } from "./screens/PianoRainbowGame";
 import { ShadowMatchGame } from "./screens/ShadowMatchGame";
 import { SpacePopGame } from "./screens/SpacePopGame";
 import { SplashScreen } from "./screens/SplashScreen";
@@ -46,7 +46,7 @@ const MINI_GAME_IDS: ReadonlySet<string> = new Set([
   "color-pop",
   "shadow-match",
   "pattern-train",
-  "piano-rainbow",
+  "bubble-wash",
 ]);
 
 function isMiniGameId(id: ScreenId): id is MiniGameId {
@@ -363,13 +363,13 @@ export const App: React.FC = () => {
             />
           )}
 
-          {screen === "piano-rainbow" && (
-            <PianoRainbowGame
+          {screen === "bubble-wash" && (
+            <BubbleWashGame
               stars={state.stars}
               onAddStars={addStars}
               onBack={() => goScreen(state.activeLevel ? "lesson-map" : "games-grid")}
-              onOpenSettings={() => openParentGate("piano-rainbow")}
-              onComplete={() => handleFinishGame("piano-rainbow")}
+              onOpenSettings={() => openParentGate("bubble-wash")}
+              onComplete={() => handleFinishGame("bubble-wash")}
             />
           )}
 

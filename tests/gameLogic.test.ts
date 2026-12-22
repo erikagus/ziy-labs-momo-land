@@ -1,18 +1,20 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  BUBBLE_WASH_ROUNDS,
   COLOR_PALETTE,
   HABITAT_ANIMALS,
-  RAINBOW_NOTES,
-  RAINBOW_SONGS,
+  MUD_SPOT_COUNT,
   SILHOUETTE_ITEMS,
-  advanceSongStep,
   buildColorPopRounds,
   buildOddOneOutRounds,
   buildPatternRounds,
   buildShadowMatchRounds,
+  createBubbleWashRound,
   getLevelStarDisplay,
   pickHabitatAnimals,
+  rinseBubbles,
+  scrubMudSpot,
 } from "../src/utils/gameLogic.ts";
 import { DEFAULT_APP_STATE, parseAppState } from "../src/utils/storage.ts";
 import { VOICE_CLIPS, normalizeVoiceKey } from "../src/utils/voiceManifest.ts";
@@ -48,7 +50,7 @@ describe("map stars & app state parsing", () => {
       "color-pop",
       "shadow-match",
       "pattern-train",
-      "piano-rainbow",
+      "bubble-wash",
     ] as const;
 
     const clamped = parseAppState(
@@ -57,7 +59,7 @@ describe("map stars & app state parsing", () => {
         unlockedLevel: 99,
         completedLevels: [0, 1, 10, 15, 16, "bad"],
         activeLevel: 15,
-        lastGame: "piano-rainbow",
+        lastGame: "bubble-wash",
       })
     );
 
@@ -65,7 +67,7 @@ describe("map stars & app state parsing", () => {
     assert.equal(clamped.unlockedLevel, 15);
     assert.deepEqual(clamped.completedLevels, [1, 10, 15]);
     assert.equal(clamped.activeLevel, 15);
-    assert.equal(clamped.lastGame, "piano-rainbow");
+    assert.equal(clamped.lastGame, "bubble-wash");
 
     for (const game of allGames) {
       const parsed = parseAppState(JSON.stringify({ lastGame: game }));
@@ -181,59 +183,56 @@ describe("pattern-train round generator", () => {
   });
 });
 
-describe("piano-rainbow song progression", () => {
-  it("defines 7 rainbow keys and 3 guided songs", () => {
-    assert.equal(RAINBOW_NOTES.length, 7);
-    assert.equal(RAINBOW_SONGS.length, 3);
+describe("bubble-wash game state", () => {
+  it("defines 3 mascot rounds (koko, lulu, momo) with valid assets and 6 mud spots", () => {
+    assert.equal(MUD_SPOT_COUNT, 6);
+    assert.deepEqual(
+      BUBBLE_WASH_ROUNDS.map((r) => r.id),
+      ["koko", "lulu", "momo"]
+    );
+    for (const round of BUBBLE_WASH_ROUNDS) {
+      assert.match(round.image, /^\.\/assets\/[a-z0-9-]+\.png$/);
+      assert.ok(round.name.trim().length > 0);
+    }
   });
 
-  it("handles wrong note, mid-song advance, song completion, and finale completion", () => {
-    const firstNote = RAINBOW_SONGS[0].notes[0];
-    const wrongNote = (firstNote + 1) % 7;
+  it("scrubs unique mud spots until all 6 are foamy, then transitions to rinse and sparkle", () => {
+    let state = createBubbleWashRound(0);
+    assert.equal(state.roundIndex, 0);
+    assert.equal(state.phase, "scrub");
+    assert.deepEqual(state.cleanedSpots, []);
+    assert.equal(state.rinseProgress, 0);
 
-    assert.deepEqual(advanceSongStep(0, 0, wrongNote), {
-      matched: false,
-      songCompleted: false,
-      allCompleted: false,
-      nextSongIndex: 0,
-      nextStepIndex: 0,
-    });
+    // Rinsing during scrub phase is a no-op
+    state = rinseBubbles(state, 50);
+    assert.equal(state.phase, "scrub");
+    assert.equal(state.rinseProgress, 0);
 
-    assert.deepEqual(advanceSongStep(0, 0, firstNote), {
-      matched: true,
-      songCompleted: false,
-      allCompleted: false,
-      nextSongIndex: 0,
-      nextStepIndex: 1,
-    });
+    // Ignores invalid indices
+    state = scrubMudSpot(state, -1);
+    state = scrubMudSpot(state, MUD_SPOT_COUNT);
+    assert.equal(state.cleanedSpots.length, 0);
 
-    const firstSongLastIdx = RAINBOW_SONGS[0].notes.length - 1;
-    assert.deepEqual(
-      advanceSongStep(0, firstSongLastIdx, RAINBOW_SONGS[0].notes[firstSongLastIdx]),
-      {
-        matched: true,
-        songCompleted: true,
-        allCompleted: false,
-        nextSongIndex: 1,
-        nextStepIndex: 0,
-      }
-    );
+    // Scrubs spots 0..4 (still in scrub phase), ignores duplicates
+    for (let i = 0; i < MUD_SPOT_COUNT - 1; i++) {
+      state = scrubMudSpot(state, i);
+      state = scrubMudSpot(state, i);
+      assert.equal(state.phase, "scrub");
+    }
+    assert.equal(state.cleanedSpots.length, MUD_SPOT_COUNT - 1);
 
-    const lastSongIdx = RAINBOW_SONGS.length - 1;
-    const lastSongLastStep = RAINBOW_SONGS[lastSongIdx].notes.length - 1;
-    assert.deepEqual(
-      advanceSongStep(
-        lastSongIdx,
-        lastSongLastStep,
-        RAINBOW_SONGS[lastSongIdx].notes[lastSongLastStep]
-      ),
-      {
-        matched: true,
-        songCompleted: true,
-        allCompleted: true,
-        nextSongIndex: lastSongIdx,
-        nextStepIndex: lastSongLastStep,
-      }
-    );
+    // Scrubbing final spot moves to rinse phase
+    state = scrubMudSpot(state, MUD_SPOT_COUNT - 1);
+    assert.equal(state.cleanedSpots.length, MUD_SPOT_COUNT);
+    assert.equal(state.phase, "rinse");
+
+    // Rinsing advances clamped to 100 and completes into sparkle
+    state = rinseBubbles(state, 40);
+    assert.equal(state.phase, "rinse");
+    assert.equal(state.rinseProgress, 40);
+
+    state = rinseBubbles(state, 80);
+    assert.equal(state.phase, "sparkle");
+    assert.equal(state.rinseProgress, 100);
   });
 });
