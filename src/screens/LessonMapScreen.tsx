@@ -370,18 +370,6 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
     );
   };
 
-  const handleSelectPad = (node: LevelNode) => {
-    if (dragStateRef.current.moved) {
-      dragStateRef.current.moved = false;
-      return;
-    }
-    unlockAudio();
-    playSquishPop();
-    void impactLight();
-    setSelectedLevel(node.level);
-    speakId(node.voice);
-  };
-
   const handleLaunch = (node: LevelNode) => {
     if (dragStateRef.current.moved) {
       dragStateRef.current.moved = false;
@@ -390,6 +378,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
     unlockAudio();
     playPeekaboo();
     void impactMedium();
+    setSelectedLevel(node.level);
     speakId("Yey, ayo kita mulai!");
     onStartLevel(node.level, node.game);
   };
@@ -930,13 +919,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
                   animate={isActive ? { scale: [1, 1.07, 1] } : undefined}
                   transition={{ duration: 1.8, repeat: Infinity }}
                   aria-label={`Level ${node.level}`}
-                  onClick={() => {
-                    if (isActive) {
-                      handleLaunch(node);
-                    } else {
-                      handleSelectPad(node);
-                    }
-                  }}
+                  onClick={() => handleLaunch(node)}
                   style={{
                     position: "relative",
                     width: isActive ? 82 : 70,
