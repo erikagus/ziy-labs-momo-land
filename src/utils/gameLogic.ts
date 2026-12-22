@@ -206,7 +206,6 @@ const PATTERN_ITEMS = [
   "ball",
   "icecream",
   "car",
-  "train",
   "plane",
   "rocket",
   "monkey",

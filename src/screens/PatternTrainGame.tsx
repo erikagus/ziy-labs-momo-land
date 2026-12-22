@@ -1,5 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
+import {
+  RailwayTrackBar,
+  SideLocomotiveSvg,
+  SideWagonBaseSvg,
+  WagonColor,
+} from "../components/CandyTrainArt";
 import { ART_REGISTRY, ArtItemId, ItemArt } from "../components/GameIllustrations";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
@@ -26,12 +32,15 @@ interface PatternTrainGameProps {
   onComplete: () => void;
 }
 
-const CARRIAGE_COLORS = [
-  { bg: "#FEF3C7", lip: "#D97706" },
-  { bg: "#DBEAFE", lip: "#2563EB" },
-  { bg: "#FCE7F3", lip: "#DB2777" },
-  { bg: "#DCFCE7", lip: "#16A34A" },
-];
+const SEQUENCE_WAGON_COLORS: readonly WagonColor[] = ["blue", "coral", "emerald", "purple"];
+
+const CARGO_FRAME_BORDERS: Record<WagonColor, string> = {
+  blue: "#60A5FA",
+  coral: "#FB7185",
+  emerald: "#4ADE80",
+  purple: "#C084FC",
+  gold: "#F59E0B",
+};
 
 export const PatternTrainGame: React.FC<PatternTrainGameProps> = ({
   stars,
@@ -86,7 +95,10 @@ export const PatternTrainGame: React.FC<PatternTrainGameProps> = ({
 
   const hintX = correctIdx === 0 ? "20%" : correctIdx === 1 ? "50%" : "80%";
   const isLongTrain = current.sequence.length >= 4;
-  const slotSize = isLongTrain ? 58 : 68;
+  // 4 wagons (ABAB): 92 + 4*64 = 348px | 5 wagons (AAB): 78 + 5*55 = 353px
+  const locoW = isLongTrain ? 78 : 92;
+  const wagonW = isLongTrain ? 55 : 64;
+  const cargoSize = isLongTrain ? 45 : 53;
 
   return (
     <div
@@ -175,7 +187,7 @@ export const PatternTrainGame: React.FC<PatternTrainGameProps> = ({
         </div>
       </div>
 
-      {/* Candy Train & Track Stage */}
+      {/* Side-View 3D Candy Train & Realistic Railway Track Stage */}
       <div
         style={{
           flex: 1,
@@ -183,148 +195,156 @@ export const PatternTrainGame: React.FC<PatternTrainGameProps> = ({
           flexDirection: "column",
           justifyContent: "center",
           alignItems: "center",
-          padding: "8px 12px",
+          padding: "8px 8px",
           zIndex: 10,
         }}
       >
-        <div
+        <motion.div
+          key={roundIdx}
+          initial={{ x: 48, opacity: 0 }}
+          animate={solved ? { x: 0, y: [0, -6, 0], opacity: 1 } : { x: 0, y: 0, opacity: 1 }}
+          transition={
+            solved
+              ? { y: { duration: 0.45, repeat: 1 }, x: { type: "spring", stiffness: 260, damping: 22 } }
+              : { type: "spring", stiffness: 260, damping: 22 }
+          }
           style={{
             display: "flex",
-            alignItems: "center",
+            alignItems: "flex-end",
             justifyContent: "center",
-            gap: isLongTrain ? 6 : 8,
             width: "100%",
           }}
         >
-          {/* Cute Mini Locomotive Nose */}
+          {/* Side-View 3D Candy Steam Locomotive with Animated Steam Puffs */}
+          <motion.div
+            animate={{ y: [0, -2, 0] }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+            style={{
+              position: "relative",
+              display: "flex",
+              alignItems: "flex-end",
+              flexShrink: 0,
+              zIndex: 3,
+            }}
+          >
+            {[0, 1].map((puff) => (
+              <motion.div
+                key={puff}
+                animate={{
+                  y: [-2, -26],
+                  x: [0, puff === 0 ? 12 : 24],
+                  scale: [0.55, 1.25],
+                  opacity: [0.88, 0],
+                }}
+                transition={{
+                  duration: 1.7,
+                  delay: puff * 0.85,
+                  repeat: Infinity,
+                  ease: "easeOut",
+                }}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: Math.round(locoW * 0.2),
+                  width: 14,
+                  height: 14,
+                  borderRadius: 999,
+                  backgroundColor: "rgba(255, 255, 255, 0.94)",
+                  pointerEvents: "none",
+                }}
+              />
+            ))}
+            <SideLocomotiveSvg width={locoW} />
+          </motion.div>
+
+          {/* Connected Sequence Cargo Wagons */}
+          {current.sequence.map((itemId, idx) => {
+            const color = SEQUENCE_WAGON_COLORS[idx % SEQUENCE_WAGON_COLORS.length];
+            return (
+              <div
+                key={`${roundIdx}-car-${idx}`}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  flexShrink: 0,
+                  marginLeft: -2,
+                  zIndex: 2,
+                }}
+              >
+                {/* Cargo Item Perched on the 3D Flatbed Deck */}
+                <div
+                  style={{
+                    width: cargoSize,
+                    height: cargoSize,
+                    marginBottom: -7,
+                    borderRadius: 13,
+                    backgroundColor: "#FFFFFF",
+                    border: `3px solid ${CARGO_FRAME_BORDERS[color]}`,
+                    boxShadow: "0 4px 10px rgba(15,23,42,0.16)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: 3,
+                    position: "relative",
+                    zIndex: 2,
+                  }}
+                >
+                  <ItemArt id={itemId as ArtItemId} size={cargoSize - 10} borderRadius={9} />
+                </div>
+                <SideWagonBaseSvg width={wagonW} color={color} />
+              </div>
+            );
+          })}
+
+          {/* Mystery ? Cargo Wagon */}
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
               flexShrink: 0,
+              marginLeft: -2,
+              zIndex: 2,
             }}
           >
-            <div
-              style={{
-                width: 14,
-                height: 12,
-                borderRadius: "4px 4px 0 0",
-                backgroundColor: "#334155",
-                marginBottom: -2,
-              }}
-            />
-            <div
-              style={{
-                position: "relative",
-                width: isLongTrain ? 42 : 48,
-                height: slotSize,
-                borderRadius: "18px 12px 12px 12px",
-                background: "linear-gradient(180deg, #FB7185 0%, #E11D48 100%)",
-                border: "3.5px solid #FFFFFF",
-                boxShadow: "0 5px 0 #9F1239",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <div
-                style={{
-                  width: 16,
-                  height: 16,
-                  borderRadius: 999,
-                  backgroundColor: "#FEF08A",
-                  border: "2.5px solid #FFFFFF",
-                }}
-              />
-            </div>
-            <div style={{ display: "flex", gap: 6, marginTop: -4 }}>
-              <div style={{ width: 13, height: 13, borderRadius: 999, backgroundColor: "#1E293B", border: "2.5px solid #FDE047" }} />
-              <div style={{ width: 13, height: 13, borderRadius: 999, backgroundColor: "#1E293B", border: "2.5px solid #FDE047" }} />
-            </div>
-          </div>
-
-          {/* Sequence Carriages */}
-          {current.sequence.map((itemId, idx) => {
-            const palette = CARRIAGE_COLORS[idx % CARRIAGE_COLORS.length];
-            return (
-              <div key={`${roundIdx}-car-${idx}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
-                <div
-                  style={{
-                    width: slotSize,
-                    height: slotSize,
-                    borderRadius: 16,
-                    backgroundColor: palette.bg,
-                    border: "3.5px solid #FFFFFF",
-                    boxShadow: `0 5px 0 ${palette.lip}`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: 4,
-                  }}
-                >
-                  <ItemArt id={itemId as ArtItemId} size={slotSize - 14} borderRadius={10} />
-                </div>
-                <div style={{ display: "flex", gap: 12, marginTop: -4 }}>
-                  <div style={{ width: 12, height: 12, borderRadius: 999, backgroundColor: "#1E293B", border: "2px solid #FFFFFF" }} />
-                  <div style={{ width: 12, height: 12, borderRadius: 999, backgroundColor: "#1E293B", border: "2px solid #FFFFFF" }} />
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Mystery ? Carriage */}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
             <motion.div
-              animate={
-                solved
-                  ? { scale: [1, 1.18, 1] }
-                  : { scale: [1, 1.07, 1], borderColor: ["#FFE14D", "#FFFFFF", "#FFE14D"] }
-              }
-              transition={{ duration: solved ? 0.45 : 1.3, repeat: solved ? 0 : Infinity }}
+              animate={solved ? { scale: [1, 1.16, 1] } : { scale: [1, 1.06, 1] }}
+              transition={{ duration: solved ? 0.42 : 1.3, repeat: solved ? 0 : Infinity }}
               style={{
-                width: slotSize,
-                height: slotSize,
-                borderRadius: 16,
+                width: cargoSize,
+                height: cargoSize,
+                marginBottom: -7,
+                borderRadius: 13,
                 backgroundColor: solved ? "#DCFCE7" : "#FEF08A",
-                border: solved ? "3.5px solid #22C55E" : "3.5px dashed #B45309",
-                boxShadow: solved ? "0 5px 0 #14532D" : "0 5px 0 #B45309",
+                border: solved ? "3px solid #22C55E" : "3px dashed #B45309",
+                boxShadow: solved
+                  ? "0 4px 10px rgba(21,128,61,0.28)"
+                  : "0 0 14px rgba(250,204,21,0.68)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                padding: 4,
+                padding: 3,
+                position: "relative",
+                zIndex: 2,
               }}
             >
               {solved ? (
-                <ItemArt id={current.answer as ArtItemId} size={slotSize - 14} borderRadius={10} />
+                <ItemArt id={current.answer as ArtItemId} size={cargoSize - 10} borderRadius={9} />
               ) : (
                 <span
                   className="titan-clean"
-                  style={{ fontSize: isLongTrain ? 26 : 32, color: "#92400E" }}
+                  style={{ fontSize: isLongTrain ? 24 : 29, color: "#92400E" }}
                 >
                   ?
                 </span>
               )}
             </motion.div>
-            <div style={{ display: "flex", gap: 12, marginTop: -4 }}>
-              <div style={{ width: 12, height: 12, borderRadius: 999, backgroundColor: "#1E293B", border: "2px solid #FFFFFF" }} />
-              <div style={{ width: 12, height: 12, borderRadius: 999, backgroundColor: "#1E293B", border: "2px solid #FFFFFF" }} />
-            </div>
+            <SideWagonBaseSvg width={wagonW} color={solved ? "emerald" : "gold"} />
           </div>
-        </div>
+        </motion.div>
 
-        {/* Wooden Track Line */}
-        <div
-          style={{
-            width: "96%",
-            height: 10,
-            marginTop: -2,
-            borderRadius: 999,
-            background: "repeating-linear-gradient(90deg, #78350F 0px, #78350F 18px, #B45309 18px, #B45309 28px)",
-            border: "2px solid #451A03",
-            boxShadow: "0 4px 10px rgba(0,0,0,0.2)",
-          }}
-        />
+        <RailwayTrackBar />
       </div>
 
       {/* 3 Big Sugar-Block Choices */}
