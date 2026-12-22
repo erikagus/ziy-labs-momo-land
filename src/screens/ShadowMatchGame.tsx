@@ -169,13 +169,14 @@ export const ShadowMatchGame: React.FC<ShadowMatchGameProps> = ({
               animate={solved ? { scale: [1, 1.18, 1], rotate: [0, -6, 6, 0] } : { scale: 1 }}
               transition={{ duration: 0.5 }}
               style={{
-                width: 142,
-                height: 142,
+                width: 128,
+                height: 128,
+                marginBottom: solved ? 0 : 18,
                 objectFit: "contain",
                 filter: solved
                   ? "drop-shadow(0 8px 14px rgba(15,23,42,0.22))"
                   : "brightness(0) drop-shadow(0 6px 12px rgba(0,0,0,0.28))",
-                transition: "filter 0.35s ease",
+                transition: "filter 0.35s ease, margin-bottom 0.25s ease",
               }}
             />
             {!solved && (
