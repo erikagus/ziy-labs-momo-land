@@ -408,3 +408,36 @@ export function resolveBathMascotMood(opts: {
   if (opts.phase === "scrub" && opts.mudCleanPct < 35) return "dirty";
   return "idle";
 }
+
+const BATH_MASCOT_SPRITE_SETS: Partial<
+  Record<BubbleWashMascotId, { base: string; sad: string; laugh: string }>
+> = {
+  koko: {
+    base: "./assets/koko-dino.png",
+    sad: "./assets/art/koko-bath-sad.png",
+    laugh: "./assets/art/koko-bath-laugh.png",
+  },
+  lulu: {
+    base: "./assets/lulu-elephant.png",
+    sad: "./assets/art/lulu-bath-sad.png",
+    laugh: "./assets/art/lulu-bath-laugh.png",
+  },
+};
+
+export function getBathMascotSprite(
+  mascotId: BubbleWashMascotId,
+  mood: BathMascotMood
+): string {
+  const sprites = BATH_MASCOT_SPRITE_SETS[mascotId];
+  if (!sprites) {
+    return (
+      BUBBLE_WASH_ROUNDS.find((round) => round.id === mascotId)?.image ??
+      "./assets/momo-fullbody.png"
+    );
+  }
+  if (mood === "dirty") return sprites.sad;
+  if (mood === "tickle" || mood === "splash" || mood === "dance") {
+    return sprites.laugh;
+  }
+  return sprites.base;
+}

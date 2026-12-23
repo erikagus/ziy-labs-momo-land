@@ -14,6 +14,7 @@ import {
   buildPatternRounds,
   buildShadowMatchRounds,
   createBubbleWashSession,
+  getBathMascotSprite,
   getLevelStarDisplay,
   getNextBathMascot,
   isBathGoalComplete,
@@ -307,5 +308,22 @@ describe("bubble-wash BabyBus session engine", () => {
       resolveBathMascotMood({ phase: "dance", mudCleanPct: 100, reaction: "tickle" }),
       "dance"
     );
+  });
+
+  it("maps mascot moods to matching 3D plush expression sprites", () => {
+    assert.equal(getBathMascotSprite("koko", "dirty"), "./assets/art/koko-bath-sad.png");
+    assert.equal(getBathMascotSprite("koko", "idle"), "./assets/koko-dino.png");
+    assert.equal(getBathMascotSprite("koko", "tickle"), "./assets/art/koko-bath-laugh.png");
+    assert.equal(getBathMascotSprite("koko", "splash"), "./assets/art/koko-bath-laugh.png");
+    assert.equal(getBathMascotSprite("koko", "dance"), "./assets/art/koko-bath-laugh.png");
+    assert.equal(getBathMascotSprite("koko", "blow"), "./assets/koko-dino.png");
+    assert.equal(getBathMascotSprite("koko", "bonk"), "./assets/koko-dino.png");
+
+    assert.equal(getBathMascotSprite("lulu", "dirty"), "./assets/art/lulu-bath-sad.png");
+    assert.equal(getBathMascotSprite("lulu", "tickle"), "./assets/art/lulu-bath-laugh.png");
+    assert.equal(getBathMascotSprite("lulu", "idle"), "./assets/lulu-elephant.png");
+
+    assert.equal(getBathMascotSprite("momo", "dirty"), "./assets/momo-fullbody.png");
+    assert.equal(getBathMascotSprite("momo", "dance"), "./assets/momo-fullbody.png");
   });
 });

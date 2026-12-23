@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BathMascotSvg } from "../components/BathMascotSvg";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
 import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
@@ -36,6 +35,7 @@ import {
   applyBubbleWashRinse,
   applyBubbleWashScrub,
   createBubbleWashSession,
+  getBathMascotSprite,
   getNextBathMascot,
   markMascotBathed,
   resolveBathMascotMood,
@@ -108,9 +108,18 @@ const PointerHandSvg: React.FC<{ rotate?: number }> = ({ rotate = 0 }) => (
   </svg>
 );
 
-function paintSilhouetteMud(
+const PRELOAD_MASCOT_SPRITES: readonly string[] = [
+  "./assets/koko-dino.png",
+  "./assets/art/koko-bath-sad.png",
+  "./assets/art/koko-bath-laugh.png",
+  "./assets/lulu-elephant.png",
+  "./assets/art/lulu-bath-sad.png",
+  "./assets/art/lulu-bath-laugh.png",
+];
+
+function paintOrganicMud(
   mudCanvas: HTMLCanvasElement,
-  mascotId: BubbleWashMascotId
+  mascotImg: HTMLImageElement
 ): void {
   const ctx = mudCanvas.getContext("2d");
   if (!ctx) return;
@@ -160,21 +169,9 @@ function paintSilhouetteMud(
     tctx.fill();
   }
 
-  // Mask strictly to vector mascot silhouette (scale 280 / 240)
-  const s = MUD_CANVAS_SIZE / 240;
+  // Mask strictly to the real 3D plush mascot PNG alpha silhouette
   tctx.globalCompositeOperation = "destination-in";
-  tctx.fillStyle = "#000000";
-  tctx.beginPath();
-  // Head
-  tctx.ellipse(120 * s, (mascotId === "lulu" ? 102 : 106) * s, (mascotId === "lulu" ? 56 : 60) * s, 52 * s, 0, 0, Math.PI * 2);
-  // Body
-  tctx.ellipse(120 * s, 194 * s, 54 * s, 52 * s, 0, 0, Math.PI * 2);
-  // Lulu floppy ears
-  if (mascotId === "lulu") {
-    tctx.ellipse(44 * s, 102 * s, 30 * s, 38 * s, -0.2, 0, Math.PI * 2);
-    tctx.ellipse(196 * s, 102 * s, 30 * s, 38 * s, 0.2, 0, Math.PI * 2);
-  }
-  tctx.fill();
+  tctx.drawImage(mascotImg, 0, 0, MUD_CANVAS_SIZE, MUD_CANVAS_SIZE);
 
   ctx.clearRect(0, 0, MUD_CANVAS_SIZE, MUD_CANVAS_SIZE);
   ctx.globalCompositeOperation = "source-over";
@@ -369,6 +366,10 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   );
 
   useEffect(() => {
+    PRELOAD_MASCOT_SPRITES.forEach((src) => {
+      const pre = new Image();
+      pre.src = src;
+    });
     return () => {
       if (reactionTimerRef.current !== null) window.clearTimeout(reactionTimerRef.current);
       if (danceTimerRef.current !== null) window.clearTimeout(danceTimerRef.current);
@@ -451,15 +452,23 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     };
   }, [session.phase, session.activeTool]);
 
-  // Paint vector-masked mud instantaneously when a new bath starts
+  // Paint alpha-masked organic mud onto the real 3D mascot silhouette
   useEffect(() => {
     if (session.phase !== "scrub" || session.mudCleanPct > 0) return;
 
     clearBathParticleWorld(worldRef.current);
-    if (mudCanvasRef.current) {
-      paintSilhouetteMud(mudCanvasRef.current, session.mascotId);
-    }
-  }, [session.mascotId]);
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (cancelled || !mudCanvasRef.current) return;
+      paintOrganicMud(mudCanvasRef.current, img);
+    };
+    img.src = currentRound.image;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session.mascotId, currentRound.image]);
 
   // Celebrate with Disco Dance upon finishing rinse
   useEffect(() => {
@@ -711,20 +720,32 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   const mascotAnimate =
     session.phase === "dance"
       ? { y: [0, -22, 0, -12, 0], rotate: [-6, 6, -6, 6, 0], scale: [1, 1.09, 1.02, 1.07, 1] }
-      : mascotMood === "tickle"
-        ? { scaleX: [1, 1.05, 0.96, 1], scaleY: [1, 0.95, 1.04, 1] }
-        : mascotMood === "splash"
-          ? { y: [0, -3, 0] }
-          : { y: [0, -2, 0] };
+      : mascotMood === "bonk"
+        ? { scaleX: [1, 1.12, 0.94, 1], scaleY: [1, 0.86, 1.06, 1], y: [0, 8, -4, 0] }
+        : mascotMood === "tickle"
+          ? { scaleX: [1, 1.06, 0.95, 1], scaleY: [1, 0.94, 1.05, 1], rotate: [-3, 3, -2, 0] }
+          : mascotMood === "splash"
+            ? { y: [0, -4, 0], rotate: [-2, 2, -2] }
+            : mascotMood === "blow"
+              ? { scale: [1, 1.04, 1], rotate: [0, -3, 0] }
+              : mascotMood === "dirty"
+                ? { x: [-1.5, 1.5, -1.5, 0], y: [0, 1, 0] }
+                : { y: [0, -2, 0] };
 
   const mascotTransition =
     session.phase === "dance"
       ? { duration: 1.0, repeat: Infinity, ease: "easeInOut" as const }
-      : mascotMood === "tickle"
-        ? { duration: 0.34, ease: "easeInOut" as const }
-        : mascotMood === "splash"
-          ? { duration: 0.45, repeat: Infinity, ease: "easeInOut" as const }
-          : { duration: 2.3, repeat: Infinity, ease: "easeInOut" as const };
+      : mascotMood === "bonk"
+        ? { duration: 0.45, ease: "easeOut" as const }
+        : mascotMood === "tickle"
+          ? { duration: 0.34, ease: "easeInOut" as const }
+          : mascotMood === "splash"
+            ? { duration: 0.45, repeat: Infinity, ease: "easeInOut" as const }
+            : mascotMood === "blow"
+              ? { duration: 0.7, ease: "easeInOut" as const }
+              : mascotMood === "dirty"
+                ? { duration: 1.8, repeat: Infinity, ease: "easeInOut" as const }
+                : { duration: 2.3, repeat: Infinity, ease: "easeInOut" as const };
 
   const mascotFilter =
     session.phase === "dance"
@@ -820,7 +841,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
       }}
     >
       <ConfettiBurst triggerKey={confettiKey} count={30} originY="48%" />
-      <FloatingStarPop burstKey={starPopKey} text="+1 ⭐" />
+      <FloatingStarPop burstKey={starPopKey} text="+1" />
 
       {/* Centered Pixel-Locked 9:16 Layered Bathtub Stage */}
       <div
@@ -888,7 +909,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
             }}
           />
 
-          {/* LAYER 2: Mascot + Alpha-Masked Organic Mud + Wiggly Germs */}
+          {/* LAYER 2: Mascot + Alpha-Masked Organic Mud + Wiggly Germs (ALWAYS inside tub behind front rim!) */}
           <div
             style={{
               position: "absolute",
@@ -896,7 +917,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
               width: "47.6%",
               top: "43.2%",
               height: "27.4%",
-              zIndex: session.phase === "dance" ? 16 : 6,
+              zIndex: 6,
               pointerEvents: "none",
             }}
           >
@@ -912,8 +933,84 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
                 filter: mascotFilter,
               }}
             >
-              <BathMascotSvg mascotId={session.mascotId} mood={mascotMood} />
+              <img
+                src={getBathMascotSprite(session.mascotId, mascotMood)}
+                alt={currentRound.name}
+                draggable={false}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                  pointerEvents: "none",
+                }}
+              />
             </motion.div>
+
+            {/* Lightweight subtle micro-FX overlay complementing the 3D plush sprites */}
+            <AnimatePresence>
+              {mascotMood === "bonk" && (
+                <motion.span
+                  key={`bonk-spark-${duckBounceKey}`}
+                  initial={{ scale: 0.4, opacity: 0, y: 10 }}
+                  animate={{ scale: [0.6, 1.35, 1], opacity: [0, 1, 0], y: -22 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.6, ease: "easeOut" }}
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    top: "4%",
+                    marginLeft: -14,
+                    fontSize: 28,
+                    lineHeight: 1,
+                    color: "#FACC15",
+                    textShadow: "0 2px 0 #92400E, 0 0 10px rgba(254,240,138,0.95)",
+                    zIndex: 5,
+                    pointerEvents: "none",
+                  }}
+                >
+                  ✦
+                </motion.span>
+              )}
+            </AnimatePresence>
+
+            {mascotMood === "splash" && (
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  zIndex: 5,
+                  pointerEvents: "none",
+                  overflow: "hidden",
+                }}
+              >
+                {[
+                  { left: "28%", top: "24%", delay: 0 },
+                  { left: "50%", top: "18%", delay: 0.16 },
+                  { left: "69%", top: "28%", delay: 0.3 },
+                ].map((drop, i) => (
+                  <motion.div
+                    key={i}
+                    animate={{ y: [0, 56], opacity: [0, 0.85, 0] }}
+                    transition={{
+                      duration: 0.58,
+                      delay: drop.delay,
+                      repeat: Infinity,
+                      ease: "easeIn",
+                    }}
+                    style={{
+                      position: "absolute",
+                      left: drop.left,
+                      top: drop.top,
+                      width: 4,
+                      height: 18,
+                      borderRadius: 999,
+                      background:
+                        "linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(125,211,252,0.85) 100%)",
+                    }}
+                  />
+                ))}
+              </div>
+            )}
 
             <canvas
               ref={mudCanvasRef}
