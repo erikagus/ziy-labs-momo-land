@@ -66,7 +66,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         <div
           style={{
             ...SCENE_BASE,
-            backgroundImage: 'url("./assets/art/bg-quiz-purple.png")',
+            backgroundImage: 'url("./assets/art/bg-quiz-purple.webp")',
             backgroundSize: "cover",
             backgroundPosition: "center",
             display: "flex",
@@ -129,7 +129,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         <div style={{ ...SCENE_BASE, display: "flex" }}>
           <div style={{ position: "relative", flex: 1, overflow: "hidden" }}>
             <img
-              src="./assets/art/card-habitat-forest.png"
+              src="./assets/art/card-habitat-forest.webp"
               alt="Hutan"
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
@@ -151,7 +151,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
           <div style={{ width: 2, backgroundColor: "#FFFFFF", zIndex: 2 }} />
           <div style={{ position: "relative", flex: 1, overflow: "hidden" }}>
             <img
-              src="./assets/art/card-habitat-ocean.png"
+              src="./assets/art/card-habitat-ocean.webp"
               alt="Laut"
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
@@ -182,7 +182,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         <div
           style={{
             ...SCENE_BASE,
-            backgroundImage: 'url("./assets/art/bg-honeycomb.png")',
+            backgroundImage: 'url("./assets/art/bg-honeycomb.webp")',
             backgroundSize: "cover",
             backgroundPosition: "center",
             display: "flex",
@@ -244,7 +244,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         <div
           style={{
             ...SCENE_BASE,
-            backgroundImage: 'url("./assets/art/bg-space-galaxy.png")',
+            backgroundImage: 'url("./assets/art/bg-space-galaxy.webp")',
             backgroundSize: "cover",
             backgroundPosition: "center",
             display: "flex",
@@ -343,7 +343,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         <div
           style={{
             ...SCENE_BASE,
-            backgroundImage: 'url("./assets/art/bg-dino-island.png")',
+            backgroundImage: 'url("./assets/art/bg-dino-island.webp")',
             backgroundSize: "cover",
             backgroundPosition: "center",
             display: "flex",
@@ -455,7 +455,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         <div
           style={{
             ...SCENE_BASE,
-            backgroundImage: 'url("./assets/art/bg-bath-room-front.png")',
+            backgroundImage: 'url("./assets/art/bg-bath-room-front.webp")',
             backgroundSize: "cover",
             backgroundPosition: "center 68%",
             display: "flex",

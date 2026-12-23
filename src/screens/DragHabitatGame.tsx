@@ -210,7 +210,7 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
             }}
           >
             <img
-              src="./assets/art/card-habitat-forest.png"
+              src="./assets/art/card-habitat-forest.webp"
               alt="Hutan"
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
@@ -250,7 +250,7 @@ export const DragHabitatGame: React.FC<DragHabitatGameProps> = ({
             }}
           >
             <img
-              src="./assets/art/card-habitat-ocean.png"
+              src="./assets/art/card-habitat-ocean.webp"
               alt="Laut"
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />

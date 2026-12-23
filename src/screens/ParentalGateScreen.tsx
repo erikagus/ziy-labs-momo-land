@@ -94,7 +94,7 @@ export const ParentalGateScreen: React.FC<ParentalGateScreenProps> = ({
       style={{
         width: "100%",
         height: "100%",
-        backgroundImage: 'url("./assets/art/bg-sugar-settings.png")',
+        backgroundImage: 'url("./assets/art/bg-sugar-settings.webp")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",

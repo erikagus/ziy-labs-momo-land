@@ -49,7 +49,7 @@ function createBathroomEnvTexture(renderer: WebGLRenderer): {
   const ctx = envCanvas.getContext("2d");
 
   if (ctx) {
-    // Pastel sunny bathroom gradient matching bg-bath-room-front.png
+    // Pastel sunny bathroom gradient matching bg-bath-room-front.webp
     const bgGrad = ctx.createLinearGradient(0, 0, 0, 128);
     bgGrad.addColorStop(0.0, "#FFFDF7");
     bgGrad.addColorStop(0.28, "#E0F2FE");
@@ -216,6 +216,7 @@ export function createBathThreeRenderer(
   const quat = new Quaternion();
   const scale = new Vector3();
   const zAxis = new Vector3(0, 0, 1);
+  const rippleColor = new Color();
 
   const render = (world: BathParticleWorld): void => {
     let lobeIdx = 0;
@@ -276,7 +277,8 @@ export function createBathThreeRenderer(
         mat4.compose(pos, quat, scale);
         rippleMesh.setMatrixAt(rippleIdx, mat4);
         const rippleTone = 0.55 + fade * 0.45;
-        rippleMesh.setColorAt(rippleIdx, new Color(rippleTone, rippleTone, 1));
+        rippleColor.setRGB(rippleTone, rippleTone, 1);
+        rippleMesh.setColorAt(rippleIdx, rippleColor);
         rippleIdx += 1;
         continue;
       }

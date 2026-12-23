@@ -77,6 +77,27 @@ button {
   color: inherit;
 }
 
+:focus-visible {
+  outline: 3px solid #ffe14d;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #0f1f4b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toy-sheen-bar {
+    animation: none !important;
+    display: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 img {
   display: block;
   -webkit-user-drag: none;

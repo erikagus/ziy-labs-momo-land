@@ -147,7 +147,7 @@ export const SpacePopGame: React.FC<SpacePopGameProps> = ({
         width: "100%",
         height: "100%",
         backgroundColor: "#4C1D95",
-        backgroundImage: 'url("./assets/art/bg-space-galaxy.png")',
+        backgroundImage: 'url("./assets/art/bg-space-galaxy.webp")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",

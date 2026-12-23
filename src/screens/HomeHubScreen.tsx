@@ -7,6 +7,7 @@ import { CrownIcon, GiftIcon } from "../components/Icons";
 import { ConfettiBurst } from "../components/JuiceEffects";
 import { ZiyLogo } from "../components/ZiyLogo";
 import { ScreenId } from "../types";
+import { isActivationKey } from "../utils/a11y";
 import { playMelodyReward, playSquishPop, playTouchSparkle, speakId, unlockAudio } from "../utils/audio";
 import { impactLight, impactMedium } from "../utils/haptics";
 import {
@@ -107,7 +108,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        backgroundImage: 'url("./assets/art/bg-home-diorama.png")',
+        backgroundImage: 'url("./assets/art/bg-home-diorama.webp")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",
@@ -123,8 +124,15 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
         onOpenSettings={() => onNavigate("parent-gate")}
         leftBadge={
           <motion.button
+            type="button"
             whileTap={{ scale: 0.88, rotate: -6 }}
             onPointerDown={handleCastleTap}
+            onKeyDown={(e) => {
+              if (isActivationKey(e.key)) {
+                e.preventDefault();
+                handleCastleTap();
+              }
+            }}
             aria-label="Ziy Labs"
             style={{
               display: "flex",
@@ -140,9 +148,17 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
       />
 
       {/* Minimal Floating 2-Line Sky Title */}
-      <motion.div
+      <motion.button
+        type="button"
+        aria-label="Momo Land — sambutan suara"
         whileTap={{ scale: 0.95 }}
         onPointerDown={handleCastleTap}
+        onKeyDown={(e) => {
+          if (isActivationKey(e.key)) {
+            e.preventDefault();
+            handleCastleTap();
+          }
+        }}
         style={{
           position: "relative",
           zIndex: 12,
@@ -152,14 +168,17 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
           gap: 4,
           padding: "0 18px",
           marginTop: -6,
+          background: "transparent",
+          border: "none",
           cursor: "pointer",
         }}
       >
-        <motion.div
+        <motion.h1
           animate={{ y: [0, -4, 0] }}
           transition={{ duration: 3.1, repeat: Infinity, ease: "easeInOut" }}
           className="titan-sticker-lg"
           style={{
+            margin: 0,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -172,7 +191,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
         >
           <span>MOMO</span>
           <span>LAND</span>
-        </motion.div>
+        </motion.h1>
 
         {isGrandChampion && (
           <div
@@ -201,7 +220,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
             </span>
           </div>
         )}
-      </motion.div>
+      </motion.button>
 
       {/* Open Living Courtyard — Zero Menu Cards, Interactive Castle & 4 Mascots */}
       <div
@@ -216,6 +235,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
         {SKY_SPARKLES.map((spark, idx) => (
           <motion.div
             key={idx}
+            aria-hidden="true"
             animate={{ opacity: [0.2, 0.95, 0.2], scale: [0.8, 1.2, 0.8] }}
             transition={{ duration: 2.8, delay: spark.delay, repeat: Infinity, ease: "easeInOut" }}
             style={{
@@ -236,6 +256,12 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
           type="button"
           aria-label="Kastil Momo Land"
           onPointerDown={handleCastleTap}
+          onKeyDown={(e) => {
+            if (isActivationKey(e.key)) {
+              e.preventDefault();
+              handleCastleTap();
+            }
+          }}
           style={{
             position: "absolute",
             top: "4%",
@@ -315,6 +341,12 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                       }
                 }
                 onPointerDown={() => handleMascotTap(mascot)}
+                onKeyDown={(e) => {
+                  if (isActivationKey(e.key)) {
+                    e.preventDefault();
+                    handleMascotTap(mascot);
+                  }
+                }}
                 style={{
                   position: "relative",
                   display: "flex",
@@ -394,6 +426,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                   }}
                 >
                   <svg
+                    aria-hidden="true"
                     width="30"
                     height="30"
                     viewBox="0 0 24 24"
@@ -446,6 +479,7 @@ export const HomeHubScreen: React.FC<HomeHubScreenProps> = ({
                     </span>
                   ) : (
                     <svg
+                      aria-hidden="true"
                       width="28"
                       height="28"
                       viewBox="0 0 24 24"

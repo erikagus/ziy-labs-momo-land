@@ -15,6 +15,7 @@ import {
   speakId,
   unlockAudio,
 } from "../utils/audio";
+import { isActivationKey, shouldStepBathAnimation } from "../utils/a11y";
 import {
   BATH_STAGE_H,
   BATH_STAGE_W,
@@ -94,6 +95,7 @@ const BONUS_TOYS: ReadonlyArray<{ id: BubbleWashTool; img: string; label: string
 
 const PointerHandSvg: React.FC<{ rotate?: number }> = ({ rotate = 0 }) => (
   <svg
+    aria-hidden="true"
     width="40"
     height="40"
     viewBox="0 0 24 24"
@@ -324,31 +326,49 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     };
   }, []);
 
-  // 60fps Full-Stage Physics & Rendering Loop
+  // 60fps Full-Stage Physics & Rendering Loop (auto-pauses when hidden or idle)
   useEffect(() => {
     if (session.phase === "dance") return;
 
     let rafId = 0;
     let lastTs = performance.now();
+    let hadActiveFrame = true;
 
     const tick = (ts: number) => {
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
 
-      stepBathParticles(worldRef.current, dt, sprayRef.current);
+      const world = worldRef.current;
+      const shouldStep = shouldStepBathAnimation({
+        phase: session.phase,
+        pageHidden: document.hidden,
+        puffCount: world.puffs.length,
+        waterCount: world.water.length,
+        isSpraying: Boolean(sprayRef.current?.active),
+      });
 
-      if (threeRef.current) {
-        threeRef.current.render(worldRef.current);
-      } else {
-        const canvas = fxCanvasRef.current;
-        if (canvas) {
-          const ctx = canvas.getContext("2d");
-          if (ctx) {
-            ctx.save();
-            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-            renderBathFallback2D(ctx, worldRef.current);
-            ctx.restore();
+      if (shouldStep) {
+        hadActiveFrame = true;
+        stepBathParticles(world, dt, sprayRef.current);
+      }
+
+      if (shouldStep || hadActiveFrame) {
+        if (threeRef.current) {
+          threeRef.current.render(world);
+        } else {
+          const canvas = fxCanvasRef.current;
+          if (canvas) {
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.save();
+              ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+              renderBathFallback2D(ctx, world);
+              ctx.restore();
+            }
           }
+        }
+        if (!shouldStep) {
+          hadActiveFrame = false;
         }
       }
 
@@ -730,12 +750,20 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
         key={tool.id}
         type="button"
         aria-label={tool.label}
+        aria-pressed={isActive}
         whileTap={{ scale: 0.85 }}
         animate={shouldHint ? { scale: [1, 1.14, 1] } : undefined}
         transition={shouldHint ? { duration: 0.95, repeat: Infinity } : undefined}
         onPointerDown={(e) => {
           e.stopPropagation();
           handleRackSelect(tool.id);
+        }}
+        onKeyDown={(e) => {
+          if (isActivationKey(e.key)) {
+            e.preventDefault();
+            e.stopPropagation();
+            handleRackSelect(tool.id);
+          }
         }}
         style={{
           position: "relative",
@@ -811,6 +839,17 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
       >
         <div
           ref={sceneRef}
+          tabIndex={0}
+          role="application"
+          aria-label="Area Mandi Busa — geser untuk menggosok atau tekan Enter atau Spasi"
+          onKeyDown={(e) => {
+            if (!isActivationKey(e.key) || session.phase === "dance" || !sceneRef.current) return;
+            e.preventDefault();
+            const rect = sceneRef.current.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.56;
+            applyInteractionAt(cx, cy, true);
+          }}
           onPointerDown={(e) => {
             if (session.phase === "dance") return;
             isPointerDownRef.current = true;
@@ -851,7 +890,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
         >
           {/* LAYER 1: Empty Front-Facing Bathroom + Tub Water */}
           <img
-            src="./assets/art/bg-bath-room-front.png"
+            src="./assets/art/bg-bath-room-front.webp"
             alt=""
             draggable={false}
             style={{
@@ -1245,6 +1284,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
             {["♪", "♫", "♪", "♫"].map((note, idx) => (
               <motion.span
                 key={idx}
+                aria-hidden="true"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: [0, 1, 0], y: -120, x: [0, idx % 2 === 0 ? 18 : -18, 0] }}
                 transition={{ duration: 1.8, delay: idx * 0.3, repeat: Infinity }}
@@ -1279,6 +1319,13 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
             onPointerDown={(e) => {
               e.stopPropagation();
               popFloatingBubble(b.id);
+            }}
+            onKeyDown={(e) => {
+              if (isActivationKey(e.key)) {
+                e.preventDefault();
+                e.stopPropagation();
+                popFloatingBubble(b.id);
+              }
             }}
             style={{
               position: "absolute",
@@ -1325,10 +1372,8 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
             padding: "8px 5px",
             borderRadius: 24,
             background:
-              "linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(224,242,254,0.58) 100%)",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
-            border: "2px solid rgba(255,255,255,0.9)",
+              "linear-gradient(180deg, rgba(255,255,255,0.84) 0%, rgba(224,242,254,0.82) 100%)",
+            border: "2px solid rgba(255,255,255,0.95)",
             boxShadow:
               "0 6px 16px rgba(15,31,75,0.14), inset 0 2px 0 rgba(255,255,255,0.95)",
             display: "flex",

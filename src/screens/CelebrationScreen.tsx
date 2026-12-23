@@ -42,7 +42,7 @@ export const CelebrationScreen: React.FC<CelebrationScreenProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        backgroundImage: 'url("./assets/art/bg-celebration-mint.png")',
+        backgroundImage: 'url("./assets/art/bg-celebration-mint.webp")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",

@@ -133,7 +133,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onDone }) => {
               position: "relative",
               width: "100%",
               height: "100%",
-              backgroundImage: 'url("./assets/art/bg-home-kingdom.png")',
+              backgroundImage: 'url("./assets/art/bg-home-kingdom.webp")',
               backgroundSize: "cover",
               backgroundPosition: "center",
               display: "flex",

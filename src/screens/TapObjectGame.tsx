@@ -33,7 +33,7 @@ interface ThemePool {
 const THEME_POOLS: ThemePool[] = [
   {
     bg: "#6D28D9",
-    bgImage: 'url("./assets/art/bg-quiz-purple.png")',
+    bgImage: 'url("./assets/art/bg-quiz-purple.webp")',
     bannerTheme: "lavender",
     trackColor: "#3B0764",
     cardShadow: "#4C1D95",
@@ -44,7 +44,7 @@ const THEME_POOLS: ThemePool[] = [
   {
     bg: "#E11D48",
     bgImage:
-      'linear-gradient(180deg, rgba(225,29,72,0.38) 0%, rgba(159,18,57,0.44) 100%), url("./assets/art/bg-count-orchard.png")',
+      'linear-gradient(180deg, rgba(225,29,72,0.38) 0%, rgba(159,18,57,0.44) 100%), url("./assets/art/bg-count-orchard.webp")',
     bannerTheme: "rose",
     trackColor: "#881337",
     cardShadow: "#881337",
@@ -66,7 +66,7 @@ const THEME_POOLS: ThemePool[] = [
   {
     bg: "#7C3AED",
     bgImage:
-      'linear-gradient(180deg, rgba(109,40,217,0.34) 0%, rgba(59,7,100,0.42) 100%), url("./assets/art/bg-home-kingdom.png")',
+      'linear-gradient(180deg, rgba(109,40,217,0.34) 0%, rgba(59,7,100,0.42) 100%), url("./assets/art/bg-home-kingdom.webp")',
     bannerTheme: "lavender",
     trackColor: "#4C1D95",
     cardShadow: "#3B0764",

@@ -87,7 +87,7 @@ export const StickerBookScreen: React.FC<StickerBookScreenProps> = ({
         position: "relative",
         width: "100%",
         height: "100%",
-        backgroundImage: 'url("./assets/art/bg-honeycomb.png")',
+        backgroundImage: 'url("./assets/art/bg-honeycomb.webp")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",

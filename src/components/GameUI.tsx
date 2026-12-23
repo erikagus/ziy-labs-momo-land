@@ -1,5 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
+import { isActivationKey } from "../utils/a11y";
 import { StarIcon } from "./Icons";
 
 export type ToyVariant =
@@ -174,6 +175,16 @@ export const ToyButton: React.FC<ToyButtonProps> = ({
       }
       onPointerDown={disabled ? undefined : onPointerDown}
       onClick={disabled ? undefined : onClick}
+      onKeyDown={
+        disabled || !onPointerDown || onClick
+          ? undefined
+          : (e) => {
+              if (isActivationKey(e.key)) {
+                e.preventDefault();
+                onPointerDown(e as unknown as React.PointerEvent<HTMLButtonElement>);
+              }
+            }
+      }
       style={{
         position: "relative",
         width: fullWidth ? "100%" : undefined,
@@ -266,6 +277,16 @@ export const ToyIconButton: React.FC<ToyIconButtonProps> = ({
       transition={{ type: "spring", stiffness: 560, damping: 18 }}
       onPointerDown={onPointerDown}
       onClick={onClick}
+      onKeyDown={
+        !onPointerDown || onClick
+          ? undefined
+          : (e) => {
+              if (isActivationKey(e.key)) {
+                e.preventDefault();
+                onPointerDown(e as unknown as React.PointerEvent<HTMLButtonElement>);
+              }
+            }
+      }
       style={{
         position: "relative",
         width: size,
@@ -479,6 +500,16 @@ export const ToyCard: React.FC<ToyCardProps> = ({
       }
       onPointerDown={onPointerDown}
       onClick={onClick}
+      onKeyDown={
+        !onPointerDown || onClick
+          ? undefined
+          : (e) => {
+              if (isActivationKey(e.key)) {
+                e.preventDefault();
+                onPointerDown(e as unknown as React.PointerEvent<HTMLButtonElement>);
+              }
+            }
+      }
       style={{
         position: "relative",
         borderRadius: 26,

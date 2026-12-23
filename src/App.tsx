@@ -1,27 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { TapSparkleLayer } from "./components/JuiceEffects";
-import { BubbleWashGame } from "./screens/BubbleWashGame";
-import { CelebrationScreen } from "./screens/CelebrationScreen";
-import { ColorPopGame } from "./screens/ColorPopGame";
-import { ColoringScreen } from "./screens/ColoringScreen";
-import { CountFunGame } from "./screens/CountFunGame";
-import { DragHabitatGame } from "./screens/DragHabitatGame";
-import { GamesGridScreen } from "./screens/GamesGridScreen";
 import { HomeHubScreen } from "./screens/HomeHubScreen";
-import { LessonMapScreen } from "./screens/LessonMapScreen";
-import { MatchCardGame } from "./screens/MatchCardGame";
-import { OddOneOutGame } from "./screens/OddOneOutGame";
-import { ParentCornerScreen } from "./screens/ParentCornerScreen";
-import { ParentalGateScreen } from "./screens/ParentalGateScreen";
-import { PatternTrainGame } from "./screens/PatternTrainGame";
-import { ShadowMatchGame } from "./screens/ShadowMatchGame";
-import { SpacePopGame } from "./screens/SpacePopGame";
 import { SplashScreen } from "./screens/SplashScreen";
-import { StickerBookScreen } from "./screens/StickerBookScreen";
-import { TapObjectGame } from "./screens/TapObjectGame";
 import { AppState, MiniGameId, ScreenId } from "./types";
 import { initAds, maybeShowPromoInterstitial } from "./utils/ads";
 import { playWhoosh, setAmbientMode, setAudioPrefs, speakOpeningWelcome, unlockAudio } from "./utils/audio";
@@ -34,6 +17,24 @@ import {
   unlockNextSticker,
 } from "./utils/stickers";
 import { DEFAULT_APP_STATE, loadAppState, saveAppState } from "./utils/storage";
+
+const BubbleWashGame = lazy(() => import("./screens/BubbleWashGame").then((m) => ({ default: m.BubbleWashGame })));
+const CelebrationScreen = lazy(() => import("./screens/CelebrationScreen").then((m) => ({ default: m.CelebrationScreen })));
+const ColorPopGame = lazy(() => import("./screens/ColorPopGame").then((m) => ({ default: m.ColorPopGame })));
+const ColoringScreen = lazy(() => import("./screens/ColoringScreen").then((m) => ({ default: m.ColoringScreen })));
+const CountFunGame = lazy(() => import("./screens/CountFunGame").then((m) => ({ default: m.CountFunGame })));
+const DragHabitatGame = lazy(() => import("./screens/DragHabitatGame").then((m) => ({ default: m.DragHabitatGame })));
+const GamesGridScreen = lazy(() => import("./screens/GamesGridScreen").then((m) => ({ default: m.GamesGridScreen })));
+const LessonMapScreen = lazy(() => import("./screens/LessonMapScreen").then((m) => ({ default: m.LessonMapScreen })));
+const MatchCardGame = lazy(() => import("./screens/MatchCardGame").then((m) => ({ default: m.MatchCardGame })));
+const OddOneOutGame = lazy(() => import("./screens/OddOneOutGame").then((m) => ({ default: m.OddOneOutGame })));
+const ParentCornerScreen = lazy(() => import("./screens/ParentCornerScreen").then((m) => ({ default: m.ParentCornerScreen })));
+const ParentalGateScreen = lazy(() => import("./screens/ParentalGateScreen").then((m) => ({ default: m.ParentalGateScreen })));
+const PatternTrainGame = lazy(() => import("./screens/PatternTrainGame").then((m) => ({ default: m.PatternTrainGame })));
+const ShadowMatchGame = lazy(() => import("./screens/ShadowMatchGame").then((m) => ({ default: m.ShadowMatchGame })));
+const SpacePopGame = lazy(() => import("./screens/SpacePopGame").then((m) => ({ default: m.SpacePopGame })));
+const StickerBookScreen = lazy(() => import("./screens/StickerBookScreen").then((m) => ({ default: m.StickerBookScreen })));
+const TapObjectGame = lazy(() => import("./screens/TapObjectGame").then((m) => ({ default: m.TapObjectGame })));
 
 const MINI_GAME_IDS: ReadonlySet<string> = new Set([
   "tap-object",
@@ -54,7 +55,7 @@ function isMiniGameId(id: ScreenId): id is MiniGameId {
 }
 
 export const App: React.FC = () => {
-  const shellRef = useRef<HTMLDivElement | null>(null);
+  const shellRef = useRef<HTMLElement | null>(null);
   const hasPlayedOpeningRef = useRef(false);
   const [screen, setScreen] = useState<ScreenId>("splash");
   const [returnScreen, setReturnScreen] = useState<ScreenId>("home");
@@ -193,18 +194,28 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div ref={shellRef} className="momo-shell">
-      <TapSparkleLayer containerRef={shellRef} />
+    <MotionConfig reducedMotion="user">
+      <main ref={shellRef} className="momo-shell" aria-label="Momo Land">
+        <TapSparkleLayer containerRef={shellRef as React.RefObject<HTMLDivElement | null>} />
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={screen}
-          initial={{ opacity: 0, scale: 0.94, y: 14 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 1.03 }}
-          transition={{ type: "spring", stiffness: 360, damping: 28, mass: 0.85 }}
-          style={{ width: "100%", height: "100%" }}
-        >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={screen}
+            initial={{ opacity: 0, scale: 0.94, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 1.03 }}
+            transition={{ type: "spring", stiffness: 360, damping: 28, mass: 0.85 }}
+            style={{ width: "100%", height: "100%" }}
+          >
+            <Suspense
+              fallback={
+                <div
+                  aria-busy="true"
+                  aria-label="Memuat layar"
+                  style={{ width: "100%", height: "100%", backgroundColor: "#1E1B4B" }}
+                />
+              }
+            >
           {screen === "splash" && (
             <SplashScreen
               onDone={() => {
@@ -432,9 +443,11 @@ export const App: React.FC = () => {
               onClose={() => goScreen(returnScreen)}
             />
           )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+            </Suspense>
+          </motion.div>
+        </AnimatePresence>
+      </main>
+    </MotionConfig>
   );
 };
 

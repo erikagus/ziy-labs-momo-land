@@ -104,7 +104,7 @@ export const GamePromptBanner: React.FC<GamePromptBannerProps> = ({
           {onSpeak && (
             <ToyIconButton
               variant={palette.speakerVariant}
-              size={42}
+              size={44}
               aria-label="Ulangi Suara"
               onPointerDown={() => {
                 unlockAudio();
@@ -118,6 +118,9 @@ export const GamePromptBanner: React.FC<GamePromptBannerProps> = ({
           )}
 
           <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
             className="titan-clean"
             style={{
               fontSize: 19,

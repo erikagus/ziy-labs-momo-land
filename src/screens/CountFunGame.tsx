@@ -152,8 +152,8 @@ export const CountFunGame: React.FC<CountFunGameProps> = ({
         height: "100%",
         backgroundColor: isSpaceTheme ? "#4C1D95" : "#38BDF8",
         backgroundImage: isSpaceTheme
-          ? 'url("./assets/art/bg-space-galaxy.png")'
-          : 'url("./assets/art/bg-count-orchard.png")',
+          ? 'url("./assets/art/bg-space-galaxy.webp")'
+          : 'url("./assets/art/bg-count-orchard.webp")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",

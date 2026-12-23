@@ -612,7 +612,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
               right: 0,
               height: 720,
               backgroundColor: "#A3E635",
-              backgroundImage: 'url("./assets/art/bg-dino-island.png")',
+              backgroundImage: 'url("./assets/art/bg-dino-island.webp")',
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}
@@ -641,7 +641,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
               right: 0,
               height: 720,
               backgroundColor: "#4C1D95",
-              backgroundImage: 'url("./assets/art/bg-space-galaxy.png")',
+              backgroundImage: 'url("./assets/art/bg-space-galaxy.webp")',
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}
@@ -656,7 +656,7 @@ export const LessonMapScreen: React.FC<LessonMapScreenProps> = ({
               right: 0,
               height: 740,
               backgroundColor: "#4ADE80",
-              backgroundImage: 'url("./assets/art/bg-level-map.png")',
+              backgroundImage: 'url("./assets/art/bg-level-map.webp")',
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}

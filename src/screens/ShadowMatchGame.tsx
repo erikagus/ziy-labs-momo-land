@@ -91,8 +91,8 @@ export const ShadowMatchGame: React.FC<ShadowMatchGameProps> = ({
         height: "100%",
         backgroundColor: isFinale ? "#065F46" : "#4C1D95",
         backgroundImage: isFinale
-          ? 'linear-gradient(180deg, rgba(6,78,59,0.42) 0%, rgba(5,150,105,0.24) 55%, rgba(180,83,9,0.34) 100%), url("./assets/art/bg-dino-island.png")'
-          : 'linear-gradient(180deg, rgba(30,27,75,0.28) 0%, rgba(76,29,149,0.22) 100%), url("./assets/art/bg-quiz-purple.png")',
+          ? 'linear-gradient(180deg, rgba(6,78,59,0.42) 0%, rgba(5,150,105,0.24) 55%, rgba(180,83,9,0.34) 100%), url("./assets/art/bg-dino-island.webp")'
+          : 'linear-gradient(180deg, rgba(30,27,75,0.28) 0%, rgba(76,29,149,0.22) 100%), url("./assets/art/bg-quiz-purple.webp")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         display: "flex",
