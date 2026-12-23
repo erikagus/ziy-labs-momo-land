@@ -247,7 +247,7 @@ const LEVELS: LevelNode[] = [
     world: 3,
     game: "bubble-wash",
     gameTitle: "Mandi Busa",
-    previewImg: "./assets/art/toy-sponge.png",
+    previewImg: "./assets/art/toy-loofah.png",
     gradient: "linear-gradient(180deg, #38BDF8 0%, #0284C7 100%)",
     lip: "#0369A1",
     textOutline: "#0C4A6E",

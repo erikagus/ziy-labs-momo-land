@@ -1,20 +1,24 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  BUBBLE_WASH_GERM_COUNT,
   BUBBLE_WASH_ROUNDS,
+  BUBBLE_WASH_TARGET_MASCOTS,
   COLOR_PALETTE,
   HABITAT_ANIMALS,
-  MUD_SPOT_COUNT,
   SILHOUETTE_ITEMS,
+  applyBubbleWashRinse,
+  applyBubbleWashScrub,
   buildColorPopRounds,
   buildOddOneOutRounds,
   buildPatternRounds,
   buildShadowMatchRounds,
-  createBubbleWashRound,
+  createBubbleWashSession,
   getLevelStarDisplay,
+  isBathGoalComplete,
+  markMascotBathed,
   pickHabitatAnimals,
-  rinseBubbles,
-  scrubMudSpot,
+  selectBubbleWashTool,
 } from "../src/utils/gameLogic.ts";
 import { DEFAULT_APP_STATE, parseAppState } from "../src/utils/storage.ts";
 import { VOICE_CLIPS, normalizeVoiceKey } from "../src/utils/voiceManifest.ts";
@@ -183,9 +187,10 @@ describe("pattern-train round generator", () => {
   });
 });
 
-describe("bubble-wash game state", () => {
-  it("defines 3 mascot rounds (koko, lulu, momo) with valid assets and 6 mud spots", () => {
-    assert.equal(MUD_SPOT_COUNT, 6);
+describe("bubble-wash BabyBus session engine", () => {
+  it("defines 3 mascots (koko, lulu, momo), 4 germs, and 2-mascot goal", () => {
+    assert.equal(BUBBLE_WASH_GERM_COUNT, 4);
+    assert.equal(BUBBLE_WASH_TARGET_MASCOTS, 2);
     assert.deepEqual(
       BUBBLE_WASH_ROUNDS.map((r) => r.id),
       ["koko", "lulu", "momo"]
@@ -196,43 +201,63 @@ describe("bubble-wash game state", () => {
     }
   });
 
-  it("scrubs unique mud spots until all 6 are foamy, then transitions to rinse and sparkle", () => {
-    let state = createBubbleWashRound(0);
-    assert.equal(state.roundIndex, 0);
+  it("supports tool switching, continuous mud/foam scrubbing, germ removal, rinse, and dance", () => {
+    let state = createBubbleWashSession("koko");
+    assert.equal(state.mascotId, "koko");
     assert.equal(state.phase, "scrub");
-    assert.deepEqual(state.cleanedSpots, []);
-    assert.equal(state.rinseProgress, 0);
+    assert.equal(state.mudCleanPct, 0);
+    assert.equal(state.foamPct, 0);
+    assert.equal(state.rinsePct, 0);
+    assert.equal(state.activeTool, "sponge");
+    assert.deepEqual(state.removedGerms, []);
 
-    // Rinsing during scrub phase is a no-op
-    state = rinseBubbles(state, 50);
+    state = selectBubbleWashTool(state, "wand");
+    assert.equal(state.activeTool, "wand");
+    state = selectBubbleWashTool(state, "sponge");
+
+    // Rinsing during scrub is a no-op
+    state = applyBubbleWashRinse(state, 50);
     assert.equal(state.phase, "scrub");
-    assert.equal(state.rinseProgress, 0);
+    assert.equal(state.rinsePct, 0);
 
-    // Ignores invalid indices
-    state = scrubMudSpot(state, -1);
-    state = scrubMudSpot(state, MUD_SPOT_COUNT);
-    assert.equal(state.cleanedSpots.length, 0);
+    // Scrubbing increases mudCleanPct and foamPct and deduplicates valid germs
+    state = applyBubbleWashScrub(state, 30, 1);
+    state = applyBubbleWashScrub(state, 20, 1);
+    state = applyBubbleWashScrub(state, 0, 99);
+    assert.equal(state.mudCleanPct, 50);
+    assert.equal(state.foamPct, 50);
+    assert.deepEqual(state.removedGerms, [1]);
+    assert.equal(state.phase, "scrub");
 
-    // Scrubs spots 0..4 (still in scrub phase), ignores duplicates
-    for (let i = 0; i < MUD_SPOT_COUNT - 1; i++) {
-      state = scrubMudSpot(state, i);
-      state = scrubMudSpot(state, i);
-      assert.equal(state.phase, "scrub");
-    }
-    assert.equal(state.cleanedSpots.length, MUD_SPOT_COUNT - 1);
-
-    // Scrubbing final spot moves to rinse phase
-    state = scrubMudSpot(state, MUD_SPOT_COUNT - 1);
-    assert.equal(state.cleanedSpots.length, MUD_SPOT_COUNT);
+    // Crossing 85% mudCleanPct auto-switches to rinse, clears germs, selects shower
+    state = applyBubbleWashScrub(state, 40);
     assert.equal(state.phase, "rinse");
+    assert.equal(state.mudCleanPct, 100);
+    assert.equal(state.foamPct, 100);
+    assert.equal(state.activeTool, "shower");
+    assert.equal(state.removedGerms.length, BUBBLE_WASH_GERM_COUNT);
 
-    // Rinsing advances clamped to 100 and completes into sparkle
-    state = rinseBubbles(state, 40);
+    // Rinsing reduces foam and increases rinsePct
+    state = applyBubbleWashRinse(state, 40);
     assert.equal(state.phase, "rinse");
-    assert.equal(state.rinseProgress, 40);
+    assert.equal(state.rinsePct, 40);
+    assert.equal(state.foamPct, 60);
 
-    state = rinseBubbles(state, 80);
-    assert.equal(state.phase, "sparkle");
-    assert.equal(state.rinseProgress, 100);
+    // Crossing 85% rinsePct moves to dance with spotless mascot
+    state = applyBubbleWashRinse(state, 50);
+    assert.equal(state.phase, "dance");
+    assert.equal(state.rinsePct, 100);
+    assert.equal(state.foamPct, 0);
+  });
+
+  it("tracks deduplicated bathed mascots and goal completion", () => {
+    let bathed = markMascotBathed([], "koko");
+    bathed = markMascotBathed(bathed, "koko");
+    assert.deepEqual(bathed, ["koko"]);
+    assert.equal(isBathGoalComplete(bathed), false);
+
+    bathed = markMascotBathed(bathed, "lulu");
+    assert.deepEqual(bathed, ["koko", "lulu"]);
+    assert.equal(isBathGoalComplete(bathed), true);
   });
 });

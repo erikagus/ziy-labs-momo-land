@@ -234,22 +234,30 @@ export function buildPatternRounds(
   return rounds;
 }
 
+export type BubbleWashMascotId = "koko" | "lulu" | "momo";
+
+export type BubbleWashTool = "sponge" | "shower" | "wand" | "duck";
+
+export type BubbleWashPhase = "scrub" | "rinse" | "dance";
+
 export interface BubbleWashRoundDef {
-  id: "koko" | "lulu" | "momo";
+  id: BubbleWashMascotId;
   name: string;
   image: string;
 }
 
-export type BubbleWashPhase = "scrub" | "rinse" | "sparkle";
-
-export interface BubbleWashState {
-  roundIndex: number;
+export interface BubbleWashSessionState {
+  mascotId: BubbleWashMascotId;
   phase: BubbleWashPhase;
-  cleanedSpots: number[];
-  rinseProgress: number;
+  activeTool: BubbleWashTool;
+  mudCleanPct: number;
+  foamPct: number;
+  rinsePct: number;
+  removedGerms: number[];
 }
 
-export const MUD_SPOT_COUNT = 6;
+export const BUBBLE_WASH_GERM_COUNT = 4;
+export const BUBBLE_WASH_TARGET_MASCOTS = 2;
 
 export const BUBBLE_WASH_ROUNDS: readonly BubbleWashRoundDef[] = [
   { id: "koko", name: "Koko", image: "./assets/koko-dino.png" },
@@ -257,41 +265,114 @@ export const BUBBLE_WASH_ROUNDS: readonly BubbleWashRoundDef[] = [
   { id: "momo", name: "Momo", image: "./assets/momo-fullbody.png" },
 ];
 
-export function createBubbleWashRound(roundIndex: number): BubbleWashState {
-  const clamped = Math.max(0, Math.min(BUBBLE_WASH_ROUNDS.length - 1, roundIndex));
+export function createBubbleWashSession(
+  mascotId: BubbleWashMascotId
+): BubbleWashSessionState {
   return {
-    roundIndex: clamped,
+    mascotId,
     phase: "scrub",
-    cleanedSpots: [],
-    rinseProgress: 0,
+    activeTool: "sponge",
+    mudCleanPct: 0,
+    foamPct: 0,
+    rinsePct: 0,
+    removedGerms: [],
   };
 }
 
-export function scrubMudSpot(state: BubbleWashState, spotIndex: number): BubbleWashState {
+export function selectBubbleWashTool(
+  state: BubbleWashSessionState,
+  tool: BubbleWashTool
+): BubbleWashSessionState {
+  if (state.activeTool === tool) return state;
+  return {
+    ...state,
+    activeTool: tool,
+  };
+}
+
+export function applyBubbleWashScrub(
+  state: BubbleWashSessionState,
+  deltaPct: number,
+  germIndex?: number
+): BubbleWashSessionState {
   if (state.phase !== "scrub") return state;
-  if (spotIndex < 0 || spotIndex >= MUD_SPOT_COUNT) return state;
-  if (state.cleanedSpots.includes(spotIndex)) return state;
 
-  const cleanedSpots = [...state.cleanedSpots, spotIndex];
-  const nextPhase: BubbleWashPhase =
-    cleanedSpots.length >= MUD_SPOT_COUNT ? "rinse" : "scrub";
+  let removedGerms = state.removedGerms;
+  if (
+    typeof germIndex === "number" &&
+    germIndex >= 0 &&
+    germIndex < BUBBLE_WASH_GERM_COUNT &&
+    !removedGerms.includes(germIndex)
+  ) {
+    removedGerms = [...removedGerms, germIndex];
+  }
+
+  const safeDelta = Math.max(0, deltaPct);
+  const nextMudClean = Math.min(100, state.mudCleanPct + safeDelta);
+  const nextFoam = Math.min(100, state.foamPct + safeDelta);
+
+  if (nextMudClean >= 85) {
+    return {
+      ...state,
+      phase: "rinse",
+      activeTool: "shower",
+      mudCleanPct: 100,
+      foamPct: 100,
+      removedGerms: Array.from({ length: BUBBLE_WASH_GERM_COUNT }, (_, i) => i),
+    };
+  }
+
+  if (
+    nextMudClean === state.mudCleanPct &&
+    nextFoam === state.foamPct &&
+    removedGerms === state.removedGerms
+  ) {
+    return state;
+  }
 
   return {
     ...state,
-    cleanedSpots,
-    phase: nextPhase,
+    mudCleanPct: nextMudClean,
+    foamPct: nextFoam,
+    removedGerms,
   };
 }
 
-export function rinseBubbles(state: BubbleWashState, amount: number): BubbleWashState {
-  if (state.phase !== "rinse" || amount <= 0) return state;
+export function applyBubbleWashRinse(
+  state: BubbleWashSessionState,
+  deltaPct: number
+): BubbleWashSessionState {
+  if (state.phase !== "rinse" || deltaPct <= 0) return state;
 
-  const rinseProgress = Math.min(100, Math.round(state.rinseProgress + amount));
-  const nextPhase: BubbleWashPhase = rinseProgress >= 100 ? "sparkle" : "rinse";
+  const nextRinse = Math.min(100, state.rinsePct + deltaPct);
+  const nextFoam = Math.max(0, 100 - nextRinse);
+
+  if (nextRinse >= 85) {
+    return {
+      ...state,
+      phase: "dance",
+      rinsePct: 100,
+      foamPct: 0,
+    };
+  }
 
   return {
     ...state,
-    rinseProgress,
-    phase: nextPhase,
+    rinsePct: nextRinse,
+    foamPct: nextFoam,
   };
+}
+
+export function markMascotBathed(
+  bathedIds: readonly BubbleWashMascotId[],
+  mascotId: BubbleWashMascotId
+): BubbleWashMascotId[] {
+  if (bathedIds.includes(mascotId)) return [...bathedIds];
+  return [...bathedIds, mascotId];
+}
+
+export function isBathGoalComplete(
+  bathedIds: readonly BubbleWashMascotId[]
+): boolean {
+  return new Set(bathedIds).size >= BUBBLE_WASH_TARGET_MASCOTS;
 }

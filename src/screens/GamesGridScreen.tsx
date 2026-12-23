@@ -465,13 +465,26 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
           }}
         >
           <img
+            src="./assets/art/toy-duck.png"
+            alt="Bebek"
+            style={{
+              width: 30,
+              height: 30,
+              objectFit: "contain",
+              marginRight: -10,
+              marginBottom: 4,
+              zIndex: 2,
+              filter: "drop-shadow(0 3px 4px rgba(15,31,75,0.22))",
+            }}
+          />
+          <img
             src="./assets/koko-dino.png"
             alt="Koko"
             style={{ width: 58, height: 58, objectFit: "contain", zIndex: 1 }}
           />
           <img
-            src="./assets/art/toy-sponge.png"
-            alt="Spons"
+            src="./assets/art/toy-loofah.png"
+            alt="Loofah"
             style={{
               width: 34,
               height: 34,
