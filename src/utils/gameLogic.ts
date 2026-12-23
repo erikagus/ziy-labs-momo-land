@@ -378,3 +378,11 @@ export function isBathGoalComplete(
 ): boolean {
   return new Set(bathedIds).size >= BUBBLE_WASH_TARGET_MASCOTS;
 }
+
+export function getNextBathMascot(
+  bathedIds: readonly BubbleWashMascotId[]
+): BubbleWashMascotId | null {
+  if (isBathGoalComplete(bathedIds)) return null;
+  const next = BUBBLE_WASH_ROUNDS.find((round) => !bathedIds.includes(round.id));
+  return next ? next.id : null;
+}

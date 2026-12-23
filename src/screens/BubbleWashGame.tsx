@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
-import { ToyButton } from "../components/GameUI";
 import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
 import {
   playBoing,
@@ -11,7 +10,6 @@ import {
   playPop,
   playSplash,
   playSquishPop,
-  playTouchSparkle,
   speakId,
   unlockAudio,
 } from "../utils/audio";
@@ -34,7 +32,7 @@ import {
   applyBubbleWashRinse,
   applyBubbleWashScrub,
   createBubbleWashSession,
-  isBathGoalComplete,
+  getNextBathMascot,
   markMascotBathed,
   selectBubbleWashTool,
 } from "../utils/gameLogic";
@@ -74,22 +72,36 @@ const GERM_POSITIONS: ReadonlyArray<{ x: number; y: number; rot: number }> = [
   { x: 63, y: 60, rot: 9 },
 ];
 
-const PICKER_THOUGHT_ICON: Record<BubbleWashMascotId, string> = {
-  koko: "./assets/art/toy-loofah.png",
-  lulu: "./assets/art/toy-shower.png",
-  momo: "./assets/art/toy-duck.png",
-};
-
-const RACK_TOOLS: ReadonlyArray<{
-  id: BubbleWashTool;
-  img: string;
-  label: string;
-}> = [
+const PRIMARY_TOOLS: ReadonlyArray<{ id: BubbleWashTool; img: string; label: string }> = [
   { id: "sponge", img: "./assets/art/toy-loofah.png", label: "Busa" },
   { id: "shower", img: "./assets/art/toy-shower.png", label: "Siram" },
+];
+
+const BONUS_TOYS: ReadonlyArray<{ id: BubbleWashTool; img: string; label: string }> = [
   { id: "wand", img: "./assets/art/toy-bubble-wand.png", label: "Gelembung" },
   { id: "duck", img: "./assets/art/toy-duck.png", label: "Bebek" },
 ];
+
+const PointerHandSvg: React.FC<{ rotate?: number }> = ({ rotate = 0 }) => (
+  <svg
+    width="40"
+    height="40"
+    viewBox="0 0 24 24"
+    style={{
+      transform: `rotate(${rotate}deg)`,
+      filter: "drop-shadow(0 3px 5px rgba(15,31,75,0.45))",
+      pointerEvents: "none",
+    }}
+  >
+    <path
+      d="M12 2a2 2 0 0 1 2 2v5h1.2a2 2 0 0 1 1.9 1.4l.1.3a2 2 0 0 1 1.7 1.3l.3 1a2 2 0 0 1-.2 1.7l-1.9 3.4A4 4 0 0 1 13.6 20H10a4 4 0 0 1-3.6-2.3l-2.3-4.9a1.8 1.8 0 0 1 2.9-2L9 13V4a2 2 0 0 1 2-2Z"
+      fill="#FFFFFF"
+      stroke="#0F1F4B"
+      strokeWidth="1.9"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 function paintOrganicMud(
   mudCanvas: HTMLCanvasElement,
@@ -185,7 +197,7 @@ function eraseCanvasSoft(canvas: HTMLCanvasElement, x: number, y: number, radius
 function renderBathWorld(ctx: CanvasRenderingContext2D, world: BathParticleWorld): void {
   ctx.clearRect(0, 0, BATH_STAGE_W, BATH_STAGE_H);
 
-  // 1. Expanding translucent tub waterline ripples (behind flying droplets)
+  // 1. Expanding translucent tub waterline ripples
   for (const w of world.water) {
     if (w.kind !== "ripple") continue;
     const t = w.life / w.maxLife;
@@ -199,14 +211,13 @@ function renderBathWorld(ctx: CanvasRenderingContext2D, world: BathParticleWorld
     ctx.restore();
   }
 
-  // 2. Lush BabyBus Pure-White Cloud Soap Puffs (unclipped, glossy, rim-shaded!)
+  // 2. Lush BabyBus Pure-White Cloud Soap Puffs (unclipped, glossy, rim-shaded)
   for (const p of world.puffs) {
     if (p.r < 1.5) continue;
     const breathe = 1 + Math.sin(world.time * 3.1 + p.phase) * 0.04;
     const r = p.r * breathe;
 
     ctx.save();
-    // Soft baby-blue/pink underside shading crescent for plump 3D volume
     ctx.fillStyle =
       p.tint === "blue"
         ? "#CBEFFE"
@@ -217,20 +228,17 @@ function renderBathWorld(ctx: CanvasRenderingContext2D, world: BathParticleWorld
     ctx.arc(p.x, p.y + r * 0.08, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // Pure crisp white soap body
     ctx.fillStyle = "#FFFFFF";
     ctx.beginPath();
     ctx.arc(p.x, p.y, r * 0.94, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle delicate soap contour
     ctx.strokeStyle = "rgba(186, 230, 253, 0.8)";
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(p.x, p.y + r * 0.02, r * 0.98, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Top-left glossy highlight arc
     ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
     ctx.beginPath();
     ctx.ellipse(
@@ -244,7 +252,6 @@ function renderBathWorld(ctx: CanvasRenderingContext2D, world: BathParticleWorld
     );
     ctx.fill();
 
-    // Tiny iridescent bubble jewel nestled on selected puffs
     if (p.hasGlossBubble && r > 8) {
       const bx = p.x + r * 0.36;
       const by = p.y - r * 0.24;
@@ -273,7 +280,6 @@ function renderBathWorld(ctx: CanvasRenderingContext2D, world: BathParticleWorld
 
     ctx.save();
     if (w.kind === "jet") {
-      // Elongated glowing streak aligned to velocity vector
       const ang = Math.atan2(w.vy, w.vx);
       const streakLen = Math.min(26, Math.hypot(w.vx, w.vy) * 0.068);
       ctx.translate(w.x, w.y);
@@ -294,7 +300,6 @@ function renderBathWorld(ctx: CanvasRenderingContext2D, world: BathParticleWorld
       ctx.lineTo(-1, 0);
       ctx.stroke();
     } else {
-      // Round bouncing splash droplet
       ctx.fillStyle = `rgba(224, 242, 254, ${(alpha * 0.95).toFixed(3)})`;
       ctx.strokeStyle = `rgba(56, 189, 248, ${(alpha * 0.75).toFixed(3)})`;
       ctx.lineWidth = 1.2;
@@ -315,10 +320,12 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   onComplete,
 }) => {
   const [bathedIds, setBathedIds] = useState<BubbleWashMascotId[]>([]);
-  const [session, setSession] = useState<BubbleWashSessionState | null>(null);
+  const [session, setSession] = useState<BubbleWashSessionState>(() =>
+    createBubbleWashSession("koko")
+  );
   const [toolVirtualPos, setToolVirtualPos] = useState<{ x: number; y: number } | null>(null);
-  const [isHoldingRinseBtn, setIsHoldingRinseBtn] = useState(false);
   const [isSpraying, setIsSpraying] = useState(false);
+  const [mascotReaction, setMascotReaction] = useState<"idle" | "tickle" | "splash">("idle");
   const [duckFloating, setDuckFloating] = useState(false);
   const [duckBounceKey, setDuckBounceKey] = useState(0);
   const [floatingBubbles, setFloatingBubbles] = useState<FloatingBubble[]>([]);
@@ -335,26 +342,34 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   const lastSplashTsRef = useRef(0);
   const lastScrubTsRef = useRef(0);
   const lastBubbleSpawnTsRef = useRef(0);
-  const rinseSweepRef = useRef<number | null>(null);
-  const rinseSweepAngleRef = useRef(0);
+  const sweepAngleRef = useRef(0);
+  const tickleTimerRef = useRef<number | null>(null);
   const danceTimerRef = useRef<number | null>(null);
   const rewardedSessionKeyRef = useRef<string | null>(null);
   const bubbleIdRef = useRef(1);
 
-  const currentRound = session
-    ? BUBBLE_WASH_ROUNDS.find((r) => r.id === session.mascotId) ?? BUBBLE_WASH_ROUNDS[0]
-    : null;
+  const currentRound =
+    BUBBLE_WASH_ROUNDS.find((r) => r.id === session.mascotId) ?? BUBBLE_WASH_ROUNDS[0];
+
+  const triggerTickle = useCallback(() => {
+    setMascotReaction("tickle");
+    if (tickleTimerRef.current !== null) window.clearTimeout(tickleTimerRef.current);
+    tickleTimerRef.current = window.setTimeout(() => {
+      setMascotReaction((prev) => (prev === "tickle" ? "idle" : prev));
+      tickleTimerRef.current = null;
+    }, 320);
+  }, []);
 
   useEffect(() => {
     return () => {
-      if (rinseSweepRef.current !== null) window.clearInterval(rinseSweepRef.current);
+      if (tickleTimerRef.current !== null) window.clearTimeout(tickleTimerRef.current);
       if (danceTimerRef.current !== null) window.clearTimeout(danceTimerRef.current);
     };
   }, []);
 
   // 60fps Full-Stage Physics & Rendering Loop
   useEffect(() => {
-    if (!session || session.phase === "dance") return;
+    if (session.phase === "dance") return;
 
     let rafId = 0;
     let lastTs = performance.now();
@@ -381,11 +396,55 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [session?.mascotId, session?.phase]);
+  }, [session.mascotId, session.phase]);
+
+  // Effortless Auto-Spray + Manual-Aim Shower Effect!
+  // As soon as the child taps the Shower icon in rinse phase, water sprays gently
+  // while sweeping above the mascot — and dragging manually overrides the aim anytime.
+  useEffect(() => {
+    if (session.phase !== "rinse" || session.activeTool !== "shower") {
+      sprayRef.current = null;
+      setIsSpraying(false);
+      setMascotReaction((prev) => (prev === "splash" ? "idle" : prev));
+      return;
+    }
+
+    setIsSpraying(true);
+    setMascotReaction("splash");
+
+    const intervalId = window.setInterval(() => {
+      if (isPointerDownRef.current) return;
+
+      sweepAngleRef.current += 0.34;
+      const sx = 222 + Math.sin(sweepAngleRef.current) * 56;
+      const sy = 256 + Math.cos(sweepAngleRef.current * 0.7) * 20;
+      setToolVirtualPos({ x: sx, y: sy });
+      sprayRef.current = { x: sx, y: sy, active: true };
+
+      if (mudCanvasRef.current) {
+        const mx = ((sx - 28 - MASCOT_BOX.left) / MASCOT_BOX.width) * MUD_CANVAS_SIZE;
+        const my = ((sy + 82 - MASCOT_BOX.top) / MASCOT_BOX.height) * MUD_CANVAS_SIZE;
+        eraseCanvasSoft(mudCanvasRef.current, mx, my, 46);
+      }
+
+      const now = performance.now();
+      if (now - lastSplashTsRef.current > 220) {
+        playSplash();
+        lastSplashTsRef.current = now;
+      }
+
+      setSession((curr) => applyBubbleWashRinse(curr, 4.8));
+    }, 90);
+
+    return () => {
+      window.clearInterval(intervalId);
+      sprayRef.current = null;
+      setIsSpraying(false);
+    };
+  }, [session.phase, session.activeTool]);
 
   // Paint alpha-masked mud when a new bath starts
   useEffect(() => {
-    if (!session || !currentRound) return;
     if (session.phase !== "scrub" || session.mudCleanPct > 0) return;
 
     clearBathParticleWorld(worldRef.current);
@@ -402,23 +461,19 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     } else {
       img.onload = drawMud;
     }
-  }, [session?.mascotId, currentRound]);
+  }, [session.mascotId, currentRound]);
 
-  // Clean up canvases & celebrate upon entering disco dance
+  // Celebrate with Disco Dance upon finishing rinse
   useEffect(() => {
-    if (!session || session.phase !== "dance") return;
+    if (session.phase !== "dance") return;
 
     const sessionKey = `${session.mascotId}-${bathedIds.length}`;
     if (rewardedSessionKeyRef.current === sessionKey) return;
     rewardedSessionKeyRef.current = sessionKey;
 
-    if (rinseSweepRef.current !== null) {
-      window.clearInterval(rinseSweepRef.current);
-      rinseSweepRef.current = null;
-    }
     sprayRef.current = null;
-    setIsHoldingRinseBtn(false);
     setIsSpraying(false);
+    setMascotReaction("idle");
     setToolVirtualPos(null);
 
     const mctx = mudCanvasRef.current?.getContext("2d");
@@ -439,15 +494,21 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
 
     danceTimerRef.current = window.setTimeout(() => {
       danceTimerRef.current = null;
-      if (isBathGoalComplete(nextBathed)) {
+      const nextMascot = getNextBathMascot(nextBathed);
+      if (!nextMascot) {
         onComplete();
       } else {
-        setSession(null);
+        clearBathParticleWorld(worldRef.current);
+        sprayRef.current = null;
         setDuckFloating(false);
         setFloatingBubbles([]);
+        setToolVirtualPos(null);
+        setIsSpraying(false);
+        rewardedSessionKeyRef.current = null;
+        setSession(createBubbleWashSession(nextMascot));
       }
     }, 2600);
-  }, [session?.phase, session?.mascotId, onAddStars, onComplete]);
+  }, [session.phase, session.mascotId, onAddStars, onComplete]);
 
   const spawnWandBubbles = useCallback(() => {
     const hues = [
@@ -475,27 +536,11 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     setFloatingBubbles((prev) => prev.filter((b) => b.id !== id));
   };
 
-  const startBath = (mascotId: BubbleWashMascotId) => {
-    unlockAudio();
-    playSquishPop();
-    playTouchSparkle(0.6);
-    void impactMedium();
-    clearBathParticleWorld(worldRef.current);
-    sprayRef.current = null;
-    setDuckFloating(false);
-    setFloatingBubbles([]);
-    setToolVirtualPos(null);
-    setIsSpraying(false);
-    rewardedSessionKeyRef.current = null;
-    setSession(createBubbleWashSession(mascotId));
-    speakId("Yey! Ayo kita mulai!");
-  };
-
   const handleRackSelect = (tool: BubbleWashTool) => {
     unlockAudio();
     playSquishPop();
     void impactLight();
-    setSession((prev) => (prev ? selectBubbleWashTool(prev, tool) : prev));
+    setSession((prev) => selectBubbleWashTool(prev, tool));
     if (tool === "wand") {
       sprayRef.current = null;
       setIsSpraying(false);
@@ -507,10 +552,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
       setDuckFloating(true);
       setDuckBounceKey((k) => k + 1);
     } else if (tool === "shower") {
-      // Hover showerhead ready near top-right of the mascot's head!
-      setToolVirtualPos({ x: 256, y: 266 });
-      sprayRef.current = null;
-      setIsSpraying(false);
+      setToolVirtualPos({ x: 244, y: 260 });
     } else {
       sprayRef.current = null;
       setIsSpraying(false);
@@ -518,7 +560,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   };
 
   const applyInteractionAt = (clientX: number, clientY: number, isInitialTap: boolean) => {
-    if (!sceneRef.current || !session || session.phase === "dance") return;
+    if (!sceneRef.current || session.phase === "dance") return;
     unlockAudio();
 
     const rect = sceneRef.current.getBoundingClientRect();
@@ -548,9 +590,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     if (!isInitialTap && dist < 4) return;
     lastStrokePosRef.current = { x: vx, y: vy };
 
-    // Scrubbing with loofah/sponge (during scrub OR extra fun bubbles during rinse before shower tap!)
     if (session.activeTool === "sponge") {
-      // Spawn lush unclipped BabyBus foam puffs with face peek-through guard!
       const nearMascot =
         vx >= MASCOT_BOX.left - 24 &&
         vx <= MASCOT_BOX.left + MASCOT_BOX.width + 24 &&
@@ -558,6 +598,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
         vy <= MASCOT_BOX.top + MASCOT_BOX.height + 10;
 
       if (nearMascot) {
+        triggerTickle();
         spawnFoamPuffs(worldRef.current, vx, vy, 4, DEFAULT_FACE_GUARD);
 
         if (now - lastBubbleSpawnTsRef.current > 400) {
@@ -603,7 +644,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
           }
 
           setSession((curr) =>
-            curr ? applyBubbleWashScrub(curr, Math.min(5.5, 2.2 + dist * 0.08), hitGerm) : curr
+            applyBubbleWashScrub(curr, Math.min(5.5, 2.2 + dist * 0.08), hitGerm)
           );
         } else if (now - lastScrubTsRef.current > 160) {
           playBubblePop(0);
@@ -613,10 +654,10 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
       return;
     }
 
-    // Active showering! (Only allowed when session.activeTool === "shower")
     if (session.activeTool === "shower") {
       sprayRef.current = { x: vx, y: vy, active: true };
       setIsSpraying(true);
+      setMascotReaction("splash");
 
       if (session.phase === "rinse") {
         if (mudCanvasRef.current) {
@@ -629,288 +670,127 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
           lastSplashTsRef.current = now;
         }
         setSession((curr) =>
-          curr ? applyBubbleWashRinse(curr, Math.min(7.5, 3.0 + dist * 0.14)) : curr
+          applyBubbleWashRinse(curr, Math.min(7.5, 3.0 + dist * 0.14))
         );
       }
     }
   };
 
-  const startHoldRinse = () => {
-    if (!session || session.activeTool !== "shower") return;
-    unlockAudio();
-    setIsHoldingRinseBtn(true);
-    setIsSpraying(true);
-    if (rinseSweepRef.current !== null) window.clearInterval(rinseSweepRef.current);
-
-    rinseSweepRef.current = window.setInterval(() => {
-      rinseSweepAngleRef.current += 0.35;
-      const sx = 224 + Math.sin(rinseSweepAngleRef.current) * 62;
-      const sy = 258 + Math.cos(rinseSweepAngleRef.current * 0.7) * 26;
-      setToolVirtualPos({ x: sx, y: sy });
-      sprayRef.current = { x: sx, y: sy, active: true };
-
-      if (mudCanvasRef.current) {
-        const mx = ((sx - 28 - MASCOT_BOX.left) / MASCOT_BOX.width) * MUD_CANVAS_SIZE;
-        const my = ((sy + 82 - MASCOT_BOX.top) / MASCOT_BOX.height) * MUD_CANVAS_SIZE;
-        eraseCanvasSoft(mudCanvasRef.current, mx, my, 46);
-      }
-
-      const now = performance.now();
-      if (now - lastSplashTsRef.current > 190) {
-        playSplash();
-        lastSplashTsRef.current = now;
-      }
-
-      setSession((curr) => (curr ? applyBubbleWashRinse(curr, 6.2) : curr));
-    }, 90);
-  };
-
-  const stopHoldRinse = () => {
-    setIsHoldingRinseBtn(false);
-    setIsSpraying(false);
-    sprayRef.current = null;
-    if (rinseSweepRef.current !== null) {
-      window.clearInterval(rinseSweepRef.current);
-      rinseSweepRef.current = null;
-    }
-  };
-
-  // --- STAGE A: Cozy Honey-Wood Nursery Character Picker ---
-  if (!session || !currentRound) {
-    return (
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          backgroundColor: "#F6E7CB",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage: 'url("./assets/art/bg-bath-picker.png")',
-            backgroundSize: "cover",
-            backgroundPosition: "center bottom",
-            pointerEvents: "none",
-          }}
-        />
-
-        <div style={{ position: "relative", zIndex: 20 }}>
-          <GameTopBar
-            title="MANDI BUSA"
-            titleColor="#FFE14D"
-            stars={stars}
-            onBack={onBack}
-            onOpenSettings={onOpenSettings}
-          />
-          <GamePromptBanner
-            text="Pilih teman yang mau mandi!"
-            theme="sky"
-            badgeText={`${bathedIds.length}/${BUBBLE_WASH_TARGET_MASCOTS}`}
-          />
-        </div>
-
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: "15%",
-            display: "flex",
-            alignItems: "flex-end",
-            justifyContent: "space-evenly",
-            padding: "0 12px",
-            zIndex: 15,
-          }}
-        >
-          {BUBBLE_WASH_ROUNDS.map((buddy, idx) => {
-            const isDone = bathedIds.includes(buddy.id);
-            return (
-              <motion.button
-                key={buddy.id}
-                type="button"
-                aria-label={`Mandikan ${buddy.name}`}
-                whileTap={{ scaleX: 1.06, scaleY: 0.9, y: 4 }}
-                animate={{ y: [0, -5, 0] }}
-                transition={{
-                  y: { duration: 2.3, delay: idx * 0.25, repeat: Infinity, ease: "easeInOut" },
-                }}
-                onPointerDown={() => startBath(buddy.id)}
-                style={{
-                  position: "relative",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  background: "transparent",
-                  border: "none",
-                  padding: 0,
-                  cursor: "pointer",
-                }}
-              >
-                <div
-                  style={{
-                    position: "relative",
-                    marginBottom: 10,
-                    minWidth: isDone ? 86 : 62,
-                    height: isDone ? 36 : 52,
-                    padding: isDone ? "0 12px" : "4px",
-                    borderRadius: 999,
-                    backgroundColor: isDone ? "#DCFCE7" : "#FFFFFF",
-                    border: "2.8px solid #0F1F4B",
-                    boxShadow: "0 4px 0 #0F1F4B",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 4,
-                  }}
-                >
-                  {isDone ? (
-                    <span
-                      style={{
-                        fontFamily: "var(--font-titan)",
-                        fontSize: 12,
-                        color: "#15803D",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      ✓ Bersih!
-                    </span>
-                  ) : (
-                    <img
-                      src={PICKER_THOUGHT_ICON[buddy.id]}
-                      alt=""
-                      draggable={false}
-                      style={{ width: 36, height: 36, objectFit: "contain" }}
-                    />
-                  )}
-                  <div
-                    style={{
-                      position: "absolute",
-                      bottom: -7,
-                      left: "50%",
-                      marginLeft: -5,
-                      width: 10,
-                      height: 10,
-                      borderRadius: 999,
-                      backgroundColor: isDone ? "#DCFCE7" : "#FFFFFF",
-                      border: "2.2px solid #0F1F4B",
-                    }}
-                  />
-                </div>
-
-                <div
-                  style={{
-                    position: "relative",
-                    width: 108,
-                    height: 108,
-                    display: "flex",
-                    alignItems: "flex-end",
-                    justifyContent: "center",
-                  }}
-                >
-                  <div
-                    style={{
-                      position: "absolute",
-                      bottom: 2,
-                      width: 72,
-                      height: 15,
-                      borderRadius: 999,
-                      backgroundColor: "rgba(92, 58, 24, 0.28)",
-                      filter: "blur(3px)",
-                      pointerEvents: "none",
-                    }}
-                  />
-                  <img
-                    src={buddy.image}
-                    alt={buddy.name}
-                    draggable={false}
-                    style={{
-                      position: "relative",
-                      width: 106,
-                      height: 106,
-                      objectFit: "contain",
-                      filter: isDone
-                        ? "drop-shadow(0 0 14px rgba(254,240,138,0.9))"
-                        : undefined,
-                    }}
-                  />
-                  {!isDone && (
-                    <>
-                      <div
-                        style={{
-                          position: "absolute",
-                          left: 30,
-                          top: 34,
-                          width: 18,
-                          height: 14,
-                          borderRadius: 999,
-                          background: "radial-gradient(circle, rgba(120,74,38,0.78) 0%, rgba(120,74,38,0) 80%)",
-                          pointerEvents: "none",
-                        }}
-                      />
-                      <div
-                        style={{
-                          position: "absolute",
-                          right: 28,
-                          bottom: 24,
-                          width: 22,
-                          height: 16,
-                          borderRadius: 999,
-                          background: "radial-gradient(circle, rgba(138,90,48,0.75) 0%, rgba(138,90,48,0) 80%)",
-                          pointerEvents: "none",
-                        }}
-                      />
-                    </>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    marginTop: 8,
-                    padding: "4px 14px",
-                    borderRadius: 999,
-                    backgroundColor: isDone ? "#22C55E" : "#0EA5E9",
-                    border: "2.6px solid #0F1F4B",
-                    boxShadow: "0 3.5px 0 #0F1F4B",
-                    fontFamily: "var(--font-titan)",
-                    fontSize: 13.5,
-                    color: "#FFFFFF",
-                    textShadow: "0 1.5px 0 #0F1F4B",
-                  }}
-                >
-                  {buddy.name}
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // --- STAGE B & C: Full-Stage 60fps Layered Bathtub Scene ---
-  const progressValue =
-    session.phase === "scrub"
-      ? session.mudCleanPct
-      : session.phase === "rinse"
-        ? session.rinsePct
-        : 100;
+  const roundDisplay = `${Math.min(bathedIds.length + 1, BUBBLE_WASH_TARGET_MASCOTS)}/${BUBBLE_WASH_TARGET_MASCOTS}`;
 
   const promptText =
     session.phase === "dance"
-      ? `Yey! ${currentRound.name} bersih & wangi!`
+      ? `Hore, ${currentRound.name} bersih wangi!`
       : session.phase === "rinse"
         ? session.activeTool === "shower"
-          ? `Siram busa ${currentRound.name} sampai bersih!`
-          : "Ketuk ikon shower di kanan!"
+          ? "Asyik, siram sampai bersih!"
+          : "Ketuk shower di kanan!"
         : session.activeTool === "wand"
           ? "Tap gelembung warna-warni!"
           : session.activeTool === "duck"
             ? `Main bebek bareng ${currentRound.name}!`
-            : `Gosok lumpur di badan ${currentRound.name}!`;
+            : `Gosok busa di badan ${currentRound.name}!`;
+
+  const mascotAnimate =
+    session.phase === "dance"
+      ? { y: [0, -26, 0, -14, 0], rotate: [-10, 10, -10, 10, 0], scale: [1, 1.12, 1.04, 1.1, 1] }
+      : mascotReaction === "tickle"
+        ? { scaleX: [1, 1.07, 0.94, 1], scaleY: [1, 0.93, 1.06, 1], rotate: [-5, 5, -3, 0] }
+        : mascotReaction === "splash"
+          ? { y: [0, -5, 0], scale: [1, 1.03, 0.98, 1], rotate: [-2, 2, -2] }
+          : { y: [0, -2.5, 0] };
+
+  const mascotTransition =
+    session.phase === "dance"
+      ? { duration: 1.05, repeat: Infinity, ease: "easeInOut" as const }
+      : mascotReaction === "tickle"
+        ? { duration: 0.34, ease: "easeInOut" as const }
+        : mascotReaction === "splash"
+          ? { duration: 0.45, repeat: Infinity, ease: "easeInOut" as const }
+          : { duration: 2.3, repeat: Infinity, ease: "easeInOut" as const };
+
+  const mascotFilter =
+    session.phase === "dance"
+      ? "drop-shadow(0 0 22px rgba(254,240,138,0.95))"
+      : mascotReaction === "tickle"
+        ? "drop-shadow(0 0 10px rgba(251,182,206,0.75))"
+        : mascotReaction === "splash"
+          ? "brightness(1.06) drop-shadow(0 0 12px rgba(125,211,252,0.85))"
+          : undefined;
+
+  const showScrubGhostHand =
+    session.phase === "scrub" &&
+    session.activeTool === "sponge" &&
+    session.mudCleanPct === 0 &&
+    !toolVirtualPos;
+
+  const showShowerPointer = session.phase === "rinse" && session.activeTool !== "shower";
+
+  const renderShelfButton = (tool: { id: BubbleWashTool; img: string; label: string }) => {
+    const isActive = session.activeTool === tool.id;
+    const isTakenFromShelf = isActive && (tool.id === "sponge" || tool.id === "shower");
+    const shouldHint =
+      (session.phase === "scrub" && tool.id === "sponge" && !isActive) ||
+      (session.phase === "rinse" && tool.id === "shower" && !isActive);
+
+    return (
+      <motion.button
+        key={tool.id}
+        type="button"
+        aria-label={tool.label}
+        whileTap={{ scale: 0.85 }}
+        animate={shouldHint ? { scale: [1, 1.14, 1] } : undefined}
+        transition={shouldHint ? { duration: 0.95, repeat: Infinity } : undefined}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          handleRackSelect(tool.id);
+        }}
+        style={{
+          position: "relative",
+          width: 48,
+          height: 48,
+          borderRadius: 15,
+          background: isTakenFromShelf
+            ? "rgba(255,255,255,0.28)"
+            : shouldHint
+              ? "linear-gradient(180deg, #FEF08A 0%, #FACC15 100%)"
+              : isActive
+                ? "linear-gradient(180deg, #BAE6FD 0%, #38BDF8 100%)"
+                : "linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(241,245,249,0.88) 100%)",
+          border: isTakenFromShelf
+            ? "2px dashed rgba(15,31,75,0.28)"
+            : shouldHint
+              ? "3px solid #0F1F4B"
+              : isActive
+                ? "2.5px solid #0F1F4B"
+                : "1.8px solid rgba(255,255,255,0.95)",
+          boxShadow: isTakenFromShelf
+            ? "inset 0 2px 5px rgba(15,31,75,0.12)"
+            : shouldHint
+              ? "0 0 0 4px rgba(250,204,21,0.58), 0 3px 0 #0F1F4B"
+              : "0 2px 6px rgba(15,31,75,0.14)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 3,
+          cursor: "pointer",
+        }}
+      >
+        <img
+          src={tool.img}
+          alt={tool.label}
+          draggable={false}
+          style={{
+            width: 38,
+            height: 38,
+            objectFit: "contain",
+            opacity: isTakenFromShelf ? 0.34 : 1,
+            transition: "opacity 0.2s ease",
+          }}
+        />
+      </motion.button>
+    );
+  };
 
   return (
     <div
@@ -953,23 +833,19 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
           onPointerUp={() => {
             isPointerDownRef.current = false;
             lastStrokePosRef.current = null;
-            if (!isHoldingRinseBtn) {
+            if (session.activeTool !== "shower") {
               sprayRef.current = null;
               setIsSpraying(false);
-              if (session.activeTool !== "shower") {
-                setToolVirtualPos(null);
-              }
+              setToolVirtualPos(null);
             }
           }}
           onPointerCancel={() => {
             isPointerDownRef.current = false;
             lastStrokePosRef.current = null;
-            if (!isHoldingRinseBtn) {
+            if (session.activeTool !== "shower") {
               sprayRef.current = null;
               setIsSpraying(false);
-              if (session.activeTool !== "shower") {
-                setToolVirtualPos(null);
-              }
+              setToolVirtualPos(null);
             }
           }}
           style={{
@@ -1014,26 +890,15 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
               src={currentRound.image}
               alt={currentRound.name}
               draggable={false}
-              animate={
-                session.phase === "dance"
-                  ? { y: [0, -26, 0, -14, 0], rotate: [-10, 10, -10, 10, 0], scale: [1, 1.12, 1.04, 1.1, 1] }
-                  : { y: [0, -2.5, 0] }
-              }
-              transition={
-                session.phase === "dance"
-                  ? { duration: 1.05, repeat: Infinity, ease: "easeInOut" }
-                  : { duration: 2.3, repeat: Infinity, ease: "easeInOut" }
-              }
+              animate={mascotAnimate}
+              transition={mascotTransition}
               style={{
                 width: "100%",
                 height: "100%",
                 objectFit: "contain",
                 position: "relative",
                 zIndex: 4,
-                filter:
-                  session.phase === "dance"
-                    ? "drop-shadow(0 0 22px rgba(254,240,138,0.95))"
-                    : undefined,
+                filter: mascotFilter,
               }}
             />
 
@@ -1147,7 +1012,42 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
             }}
           />
 
-          {/* LAYER 4: Active 3D Tool Following Finger (Over Everything!) */}
+          {/* Non-reader Ghost Hand Scrub Cue (disappears once child touches mascot!) */}
+          <AnimatePresence>
+            {showScrubGhostHand && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, x: [-40, 40, -40], y: [0, -8, 0] }}
+                exit={{ opacity: 0, scale: 0.7 }}
+                transition={{
+                  opacity: { duration: 0.25 },
+                  x: { duration: 1.7, repeat: Infinity, ease: "easeInOut" },
+                  y: { duration: 0.85, repeat: Infinity, ease: "easeInOut" },
+                }}
+                style={{
+                  position: "absolute",
+                  left: "45%",
+                  top: "52%",
+                  display: "flex",
+                  alignItems: "center",
+                  zIndex: 27,
+                  pointerEvents: "none",
+                }}
+              >
+                <img
+                  src="./assets/art/toy-loofah.png"
+                  alt=""
+                  draggable={false}
+                  style={{ width: 52, height: 52, objectFit: "contain", opacity: 0.92 }}
+                />
+                <div style={{ marginLeft: -18, marginTop: 18 }}>
+                  <PointerHandSvg rotate={-16} />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* LAYER 4: Active 3D Tool Following Finger */}
           {toolVirtualPos && session.phase !== "dance" && (
             <div
               style={{
@@ -1319,40 +1219,40 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
         ))}
       </AnimatePresence>
 
-      {/* Clean De-cluttered Top HUD */}
+      {/* Clean Minimal Top HUD (Zero Cluttered Bottom Text!) */}
       <div style={{ position: "relative", zIndex: 20 }}>
         <GameTopBar
           title="MANDI BUSA"
           titleColor="#FFE14D"
           stars={stars}
-          onBack={() => {
-            stopHoldRinse();
-            setSession(null);
-            onBack();
-          }}
+          onBack={onBack}
           onOpenSettings={onOpenSettings}
         />
 
         <GamePromptBanner
           text={promptText}
           theme={session.phase === "dance" ? "emerald" : "sky"}
-          badgeText={`${Math.round(progressValue)}%`}
+          badgeText={roundDisplay}
         />
       </div>
 
-      {/* Right-Side 4-Tier BabyBus Bathroom Tool Rack */}
+      {/* Tactile Frosted-Glass Bathroom Caddy (Tools vs Bonus Toys) */}
       {session.phase !== "dance" && (
         <div
           style={{
             position: "absolute",
             right: 8,
             top: "27%",
-            width: 64,
+            width: 62,
             padding: "8px 5px",
             borderRadius: 24,
-            background: "linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(224,242,254,0.9) 100%)",
-            border: "2.6px solid #0F1F4B",
-            boxShadow: "0 5px 0 rgba(15,31,75,0.25), inset 0 2px 0 rgba(255,255,255,0.95)",
+            background:
+              "linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(224,242,254,0.58) 100%)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+            border: "2px solid rgba(255,255,255,0.9)",
+            boxShadow:
+              "0 6px 16px rgba(15,31,75,0.14), inset 0 2px 0 rgba(255,255,255,0.95)",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -1360,204 +1260,79 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
             zIndex: 30,
           }}
         >
-          {RACK_TOOLS.map((tool) => {
-            const isActive = session.activeTool === tool.id;
-            const shouldHint =
-              (session.phase === "scrub" && tool.id === "sponge" && !isActive) ||
-              (session.phase === "rinse" && tool.id === "shower" && !isActive);
+          {PRIMARY_TOOLS.map(renderShelfButton)}
 
-            return (
-              <motion.button
-                key={tool.id}
-                type="button"
-                aria-label={tool.label}
-                whileTap={{ scale: 0.85 }}
-                animate={shouldHint ? { scale: [1, 1.14, 1] } : undefined}
-                transition={shouldHint ? { duration: 1.0, repeat: Infinity } : undefined}
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  handleRackSelect(tool.id);
+          <div
+            style={{
+              width: 34,
+              height: 2,
+              borderRadius: 999,
+              backgroundColor: "rgba(15,31,75,0.14)",
+            }}
+          />
+
+          {BONUS_TOYS.map(renderShelfButton)}
+
+          {/* Bouncing Pointer Hand Cue Pointing Directly at Shower Icon */}
+          <AnimatePresence>
+            {showShowerPointer && (
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: [0, 8, 0] }}
+                exit={{ opacity: 0 }}
+                transition={{
+                  opacity: { duration: 0.2 },
+                  x: { duration: 0.75, repeat: Infinity, ease: "easeInOut" },
                 }}
                 style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 15,
-                  background: isActive
-                    ? "linear-gradient(180deg, #5CE1FF 0%, #0EA5E9 100%)"
-                    : shouldHint
-                      ? "linear-gradient(180deg, #FEF08A 0%, #FACC15 100%)"
-                      : "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)",
-                  border: isActive
-                    ? "2.8px solid #0F1F4B"
-                    : shouldHint
-                      ? "3px solid #0F1F4B"
-                      : "2px solid #94A3B8",
-                  boxShadow: shouldHint
-                    ? "0 0 0 4px rgba(250,204,21,0.55), 0 3px 0 #0F1F4B"
-                    : isActive
-                      ? "0 3px 0 #0F1F4B"
-                      : "inset 0 -2px 0 rgba(148,163,184,0.3)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: 3,
-                  cursor: "pointer",
+                  position: "absolute",
+                  left: -46,
+                  top: 66,
+                  pointerEvents: "none",
                 }}
               >
-                <img
-                  src={tool.img}
-                  alt={tool.label}
-                  draggable={false}
-                  style={{ width: 38, height: 38, objectFit: "contain" }}
-                />
-              </motion.button>
-            );
-          })}
+                <PointerHandSvg rotate={90} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
 
-      {/* Low-Profile Bottom Bar */}
-      <div
-        style={{
-          position: "absolute",
-          left: 16,
-          right: 16,
-          bottom: 14,
-          zIndex: 30,
-          display: "flex",
-          justifyContent: "center",
-        }}
-      >
-        {session.phase === "scrub" && (
-          <div
+      {/* Celebratory Badge Only During Victory Dance */}
+      <AnimatePresence>
+        {session.phase === "dance" && (
+          <motion.div
+            initial={{ scale: 0.7, y: 20, opacity: 0 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            exit={{ opacity: 0 }}
             style={{
-              width: "100%",
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 22,
+              zIndex: 30,
               display: "flex",
-              alignItems: "center",
               justifyContent: "center",
-              gap: 10,
-              padding: "8px 14px",
-              borderRadius: 999,
-              background: "linear-gradient(180deg, #FFFFFF 0%, #E0F2FE 100%)",
-              border: "2.8px solid #0F1F4B",
-              boxShadow: "0 4px 0 #0F1F4B",
+              pointerEvents: "none",
             }}
-          >
-            <motion.img
-              src="./assets/art/toy-loofah.png"
-              alt="Loofah"
-              draggable={false}
-              animate={{ rotate: [-10, 10, -10], x: [-2, 2, -2] }}
-              transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
-              style={{ width: 34, height: 34, objectFit: "contain", flexShrink: 0 }}
-            />
-            <span
-              style={{
-                fontFamily: "var(--font-titan)",
-                fontSize: 14,
-                color: "#0369A1",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Usap badan {currentRound.name}! ({Math.round(session.mudCleanPct)}%)
-            </span>
-          </div>
-        )}
-
-        {session.phase === "rinse" && session.activeTool !== "shower" && (
-          <div
-            style={{
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              padding: "8px 14px",
-              borderRadius: 999,
-              background: "linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%)",
-              border: "2.8px solid #0F1F4B",
-              boxShadow: "0 4px 0 #0F1F4B",
-            }}
-          >
-            <motion.img
-              src="./assets/art/toy-shower.png"
-              alt="Shower"
-              draggable={false}
-              animate={{ rotate: [-12, 8, -12], scale: [1, 1.08, 1] }}
-              transition={{ duration: 1.0, repeat: Infinity, ease: "easeInOut" }}
-              style={{ width: 34, height: 34, objectFit: "contain", flexShrink: 0 }}
-            />
-            <span
-              style={{
-                fontFamily: "var(--font-titan)",
-                fontSize: 14,
-                color: "#78350F",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Ketuk shower di kanan dulu ya! 👉
-            </span>
-          </div>
-        )}
-
-        {session.phase === "rinse" && session.activeTool === "shower" && (
-          <ToyButton
-            variant="cyan"
-            size="lg"
-            fullWidth
-            sheen
-            pulse={!isHoldingRinseBtn}
-            aria-label="Tahan untuk siram air"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              startHoldRinse();
-            }}
-            style={{ minHeight: 58 }}
           >
             <div
-              onPointerUp={stopHoldRinse}
-              onPointerLeave={stopHoldRinse}
-              onPointerCancel={stopHoldRinse}
-              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%" }}
+              style={{
+                padding: "10px 26px",
+                borderRadius: 999,
+                background: "linear-gradient(180deg, #FEF08A 0%, #FACC15 100%)",
+                border: "3px solid #0F1F4B",
+                boxShadow: "0 4px 0 #0F1F4B",
+                fontFamily: "var(--font-titan)",
+                fontSize: 20,
+                color: "#78350F",
+              }}
             >
-              <img
-                src="./assets/art/toy-shower.png"
-                alt="Shower"
-                draggable={false}
-                style={{ width: 32, height: 32, objectFit: "contain" }}
-              />
-              <span style={{ fontSize: 18 }}>
-                TAHAN UNTUK SIRAM! ({Math.round(session.rinsePct)}%)
-              </span>
+              Joget Kinclong! ⭐
             </div>
-          </ToyButton>
+          </motion.div>
         )}
-
-        {session.phase === "dance" && (
-          <div
-            style={{
-              padding: "10px 24px",
-              borderRadius: 999,
-              background: "linear-gradient(180deg, #FEF08A 0%, #FACC15 100%)",
-              border: "3px solid #0F1F4B",
-              boxShadow: "0 4px 0 #0F1F4B",
-              fontFamily: "var(--font-titan)",
-              fontSize: 19,
-              color: "#78350F",
-            }}
-          >
-            Joget Kinclong! ⭐
-          </div>
-        )}
-      </div>
-
-      {isHoldingRinseBtn && (
-        <div
-          onPointerUp={stopHoldRinse}
-          onPointerCancel={stopHoldRinse}
-          style={{ position: "fixed", inset: 0, zIndex: 25, background: "transparent" }}
-        />
-      )}
+      </AnimatePresence>
     </div>
   );
 };

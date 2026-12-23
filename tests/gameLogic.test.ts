@@ -15,6 +15,7 @@ import {
   buildShadowMatchRounds,
   createBubbleWashSession,
   getLevelStarDisplay,
+  getNextBathMascot,
   isBathGoalComplete,
   markMascotBathed,
   pickHabitatAnimals,
@@ -257,14 +258,18 @@ describe("bubble-wash BabyBus session engine", () => {
     assert.equal(state.foamPct, 0);
   });
 
-  it("tracks deduplicated bathed mascots and goal completion", () => {
+  it("tracks deduplicated bathed mascots, next mascot queue, and goal completion", () => {
+    assert.equal(getNextBathMascot([]), "koko");
+
     let bathed = markMascotBathed([], "koko");
     bathed = markMascotBathed(bathed, "koko");
     assert.deepEqual(bathed, ["koko"]);
     assert.equal(isBathGoalComplete(bathed), false);
+    assert.equal(getNextBathMascot(bathed), "lulu");
 
     bathed = markMascotBathed(bathed, "lulu");
     assert.deepEqual(bathed, ["koko", "lulu"]);
     assert.equal(isBathGoalComplete(bathed), true);
+    assert.equal(getNextBathMascot(bathed), null);
   });
 });
