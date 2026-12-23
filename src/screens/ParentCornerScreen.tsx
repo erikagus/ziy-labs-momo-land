@@ -783,7 +783,7 @@ export const ParentCornerScreen: React.FC<ParentCornerScreenProps> = ({
                 color: "#475569",
               }}
             >
-              Ziy Labs · Momo Land v0.4.0
+              Ziy Labs · Momo Land v0.4.1
             </span>
           </div>
         </div>
