@@ -455,7 +455,7 @@ export const GamesGridScreen: React.FC<GamesGridScreenProps> = ({
         <div
           style={{
             ...SCENE_BASE,
-            backgroundImage: 'url("./assets/art/bg-bubble-wash.png")',
+            backgroundImage: 'url("./assets/art/bg-bath-room-front.png")',
             backgroundSize: "cover",
             backgroundPosition: "center 68%",
             display: "flex",
