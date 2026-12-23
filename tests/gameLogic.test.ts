@@ -229,15 +229,22 @@ describe("bubble-wash BabyBus session engine", () => {
     assert.deepEqual(state.removedGerms, [1]);
     assert.equal(state.phase, "scrub");
 
-    // Crossing 85% mudCleanPct auto-switches to rinse, clears germs, selects shower
+    // Crossing 85% mudCleanPct moves to rinse phase, clears germs, but KEEPS sponge until user taps shower
     state = applyBubbleWashScrub(state, 40);
     assert.equal(state.phase, "rinse");
     assert.equal(state.mudCleanPct, 100);
     assert.equal(state.foamPct, 100);
-    assert.equal(state.activeTool, "shower");
+    assert.equal(state.activeTool, "sponge");
     assert.equal(state.removedGerms.length, BUBBLE_WASH_GERM_COUNT);
 
-    // Rinsing reduces foam and increases rinsePct
+    // Rinsing is ignored while activeTool is not "shower"
+    state = applyBubbleWashRinse(state, 40);
+    assert.equal(state.phase, "rinse");
+    assert.equal(state.rinsePct, 0);
+    assert.equal(state.foamPct, 100);
+
+    // Once user taps shower icon, rinsing reduces foam and increases rinsePct
+    state = selectBubbleWashTool(state, "shower");
     state = applyBubbleWashRinse(state, 40);
     assert.equal(state.phase, "rinse");
     assert.equal(state.rinsePct, 40);

@@ -147,38 +147,149 @@ function paintOrganicMud(
   ctx.drawImage(temp, 0, 0);
 }
 
-function paintFoamCloud(foamCanvas: HTMLCanvasElement, x: number, y: number): void {
+function paintFoamCloud(
+  foamCanvas: HTMLCanvasElement,
+  x: number,
+  y: number,
+  foamSprite: HTMLImageElement | null
+): void {
   const ctx = foamCanvas.getContext("2d");
   if (!ctx) return;
 
   ctx.save();
   ctx.globalCompositeOperation = "source-over";
-  for (let i = 0; i < 5; i++) {
+
+  if (foamSprite && foamSprite.complete && foamSprite.naturalWidth > 0) {
+    // Stamp 2-3 lush overlapping rotated 3D soap foam clouds (BabyBus style!)
+    const count = 2 + (Math.random() > 0.45 ? 1 : 0);
+    for (let i = 0; i < count; i++) {
+      const size = 56 + Math.random() * 34;
+      const jx = x + (Math.random() - 0.5) * 28;
+      const jy = y + (Math.random() - 0.5) * 26;
+      const rot = (Math.random() - 0.5) * 1.4;
+      ctx.save();
+      ctx.translate(jx, jy);
+      ctx.rotate(rot);
+      ctx.globalAlpha = 0.94 + Math.random() * 0.06;
+      ctx.drawImage(foamSprite, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // Fallback creamy puff if sprite hasn't loaded yet
+  for (let i = 0; i < 4; i++) {
     const ang = Math.random() * Math.PI * 2;
-    const dist = Math.random() * 19;
+    const dist = Math.random() * 16;
     const px = x + Math.cos(ang) * dist;
     const py = y + Math.sin(ang) * dist;
-    const r = 11 + Math.random() * 15;
-
-    const grad = ctx.createRadialGradient(px - r * 0.25, py - r * 0.3, r * 0.1, px, py, r);
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
-    grad.addColorStop(0.68, "rgba(232, 246, 255, 0.92)");
-    grad.addColorStop(1, "rgba(186, 230, 253, 0)");
-
-    ctx.fillStyle = grad;
+    const r = 13 + Math.random() * 14;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
     ctx.beginPath();
     ctx.arc(px, py, r, 0, Math.PI * 2);
     ctx.fill();
-
-    if (r > 17) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
-      ctx.beginPath();
-      ctx.arc(px - r * 0.28, py - r * 0.28, r * 0.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
   ctx.restore();
 }
+
+const ShowerWaterStream: React.FC<{ active: boolean }> = ({ active }) => {
+  if (!active) return null;
+  const jets = [
+    { x1: 28, y1: 12, x2: 4, y2: 124 },
+    { x1: 31, y1: 14, x2: 16, y2: 128 },
+    { x1: 34, y1: 15, x2: 28, y2: 130 },
+    { x1: 37, y1: 16, x2: 40, y2: 132 },
+    { x1: 40, y1: 16, x2: 52, y2: 130 },
+    { x1: 43, y1: 15, x2: 64, y2: 126 },
+    { x1: 46, y1: 13, x2: 76, y2: 120 },
+  ];
+
+  return (
+    <svg
+      width="92"
+      height="146"
+      viewBox="0 0 88 144"
+      style={{
+        position: "absolute",
+        top: 34,
+        left: -26,
+        overflow: "visible",
+        pointerEvents: "none",
+      }}
+    >
+      {/* Translucent fan mist glow */}
+      <polygon
+        points="26,10 49,12 78,124 2,126"
+        fill="rgba(125,211,252,0.22)"
+      />
+      {/* 7 Distinct glossy animated multi-jet water streams */}
+      {jets.map((j, i) => (
+        <g key={i}>
+          <line
+            x1={j.x1}
+            y1={j.y1}
+            x2={j.x2}
+            y2={j.y2}
+            stroke="rgba(56,189,248,0.82)"
+            strokeWidth="4.2"
+            strokeLinecap="round"
+          />
+          <motion.line
+            x1={j.x1}
+            y1={j.y1}
+            x2={j.x2}
+            y2={j.y2}
+            stroke="#FFFFFF"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeDasharray="10 12"
+            animate={{ strokeDashoffset: [22, 0] }}
+            transition={{
+              duration: 0.32 + (i % 3) * 0.04,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+          />
+        </g>
+      ))}
+      {/* Impact splash crown & bouncing droplets */}
+      <motion.g
+        animate={{ scale: [0.88, 1.15, 0.88], opacity: [0.7, 1, 0.7] }}
+        transition={{ duration: 0.34, repeat: Infinity }}
+        style={{ transformOrigin: "40px 124px" }}
+      >
+        <path
+          d="M14 126 Q24 108 32 120 Q40 100 48 120 Q58 106 68 126"
+          fill="none"
+          stroke="#E0F2FE"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        {[
+          [10, 108],
+          [22, 98],
+          [38, 94],
+          [56, 98],
+          [70, 110],
+          [16, 134],
+          [42, 138],
+          [64, 134],
+        ].map(([cx, cy], idx) => (
+          <circle
+            key={idx}
+            cx={cx}
+            cy={cy}
+            r={idx % 2 === 0 ? 3.5 : 2.6}
+            fill="#E0F2FE"
+            stroke="#38BDF8"
+            strokeWidth="1.2"
+          />
+        ))}
+      </motion.g>
+    </svg>
+  );
+};
 
 function eraseCanvasSoft(canvas: HTMLCanvasElement, x: number, y: number, radius: number): void {
   const ctx = canvas.getContext("2d");
@@ -217,10 +328,12 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const mudCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const foamCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const foamSpriteRef = useRef<HTMLImageElement | null>(null);
   const isPointerDownRef = useRef(false);
   const lastStrokePosRef = useRef<{ x: number; y: number } | null>(null);
   const lastSplashTsRef = useRef(0);
   const lastScrubTsRef = useRef(0);
+  const lastBubbleSpawnTsRef = useRef(0);
   const rinseSweepRef = useRef<number | null>(null);
   const rinseSweepAngleRef = useRef(0);
   const danceTimerRef = useRef<number | null>(null);
@@ -232,6 +345,9 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     : null;
 
   useEffect(() => {
+    const img = new Image();
+    img.src = "./assets/art/toy-foam-puff.png";
+    foamSpriteRef.current = img;
     return () => {
       if (rinseSweepRef.current !== null) window.clearInterval(rinseSweepRef.current);
       if (danceTimerRef.current !== null) window.clearTimeout(danceTimerRef.current);
@@ -351,6 +467,8 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
       playBoing();
       setDuckFloating(true);
       setDuckBounceKey((k) => k + 1);
+    } else if (tool === "shower") {
+      setToolPos({ xPct: 74, yPct: 14 });
     }
   };
 
@@ -388,8 +506,29 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     lastStrokePosRef.current = { x: cx, y: cy };
 
     if (session.activeTool === "sponge" && session.phase === "scrub") {
-      if (mudCanvasRef.current) eraseCanvasSoft(mudCanvasRef.current, cx, cy, 32);
-      if (foamCanvasRef.current) paintFoamCloud(foamCanvasRef.current, cx, cy);
+      if (mudCanvasRef.current) eraseCanvasSoft(mudCanvasRef.current, cx, cy, 34);
+      if (foamCanvasRef.current) {
+        paintFoamCloud(foamCanvasRef.current, cx, cy, foamSpriteRef.current);
+      }
+
+      if (now - lastBubbleSpawnTsRef.current > 380) {
+        lastBubbleSpawnTsRef.current = now;
+        const hues = [
+          "rgba(186,230,253,0.72)",
+          "rgba(252,231,243,0.68)",
+          "rgba(255,255,255,0.78)",
+        ];
+        setFloatingBubbles((prev) => [
+          ...prev.slice(-8),
+          {
+            id: bubbleIdRef.current++,
+            xPct: 24 + Math.random() * 44,
+            yPct: 44 + Math.random() * 14,
+            size: 16 + Math.random() * 14,
+            hue: hues[Math.floor(Math.random() * hues.length)],
+          },
+        ]);
+      }
 
       let hitGerm: number | undefined;
       GERM_POSITIONS.forEach((gp, idx) => {
@@ -408,6 +547,17 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
       setSession((curr) =>
         curr ? applyBubbleWashScrub(curr, Math.min(5.5, 2.4 + dist * 0.08), hitGerm) : curr
       );
+      return;
+    }
+
+    if (session.activeTool === "sponge" && session.phase === "rinse") {
+      if (foamCanvasRef.current) {
+        paintFoamCloud(foamCanvasRef.current, cx, cy, foamSpriteRef.current);
+      }
+      if (now - lastScrubTsRef.current > 150) {
+        playBubblePop(0);
+        lastScrubTsRef.current = now;
+      }
       return;
     }
 
@@ -694,7 +844,9 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     session.phase === "dance"
       ? `Yey! ${currentRound.name} bersih & wangi!`
       : session.phase === "rinse"
-        ? `Bilas busa ${currentRound.name} pakai shower!`
+        ? session.activeTool === "shower"
+          ? `Siram busa ${currentRound.name} sampai bersih!`
+          : "Ketuk ikon shower di kanan!"
         : session.activeTool === "wand"
           ? "Tap gelembung warna-warni!"
           : session.activeTool === "duck"
@@ -912,7 +1064,48 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
               )}
             </AnimatePresence>
 
-            {/* Finger-Following 3D Tool + Water Spray Cone */}
+            {/* Wet Water-Sheen Drip Overlay while spraying with Shower */}
+            <AnimatePresence>
+              {session.phase === "rinse" &&
+                session.activeTool === "shower" &&
+                (isHoldingRinseBtn || isPointerDownRef.current) && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      zIndex: 9,
+                      pointerEvents: "none",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {[28, 44, 62, 74].map((x, idx) => (
+                      <motion.div
+                        key={idx}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: [0.85, 0.75, 0], y: [14, 150] }}
+                        transition={{
+                          duration: 0.75,
+                          delay: idx * 0.14,
+                          repeat: Infinity,
+                          ease: "easeIn",
+                        }}
+                        style={{
+                          position: "absolute",
+                          left: `${x}%`,
+                          top: "18%",
+                          width: 9,
+                          height: 18,
+                          borderRadius: "50% 50% 58% 58% / 65% 65% 35% 35%",
+                          background: "linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(56,189,248,0.85) 100%)",
+                          boxShadow: "0 2px 4px rgba(14,165,233,0.3)",
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+            </AnimatePresence>
+
+            {/* Finger-Following 3D Tool + BabyBus Multi-Jet Water Spray */}
             {toolPos && session.phase !== "dance" && (
               <div
                 style={{
@@ -924,33 +1117,20 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
                 }}
               >
                 {session.activeTool === "shower" ? (
-                  <div style={{ position: "relative", transform: "translate(0%, -85%)" }}>
+                  <div style={{ position: "relative", transform: "translate(-18%, -92%)" }}>
+                    <ShowerWaterStream active={isHoldingRinseBtn || isPointerDownRef.current} />
                     <img
                       src="./assets/art/toy-shower.png"
                       alt="Shower"
                       draggable={false}
                       style={{
-                        width: 82,
-                        height: 82,
+                        position: "relative",
+                        zIndex: 2,
+                        width: 88,
+                        height: 88,
                         objectFit: "contain",
-                        transform: "rotate(-12deg)",
+                        transform: "rotate(-10deg)",
                         filter: "drop-shadow(0 6px 10px rgba(15,31,75,0.28))",
-                      }}
-                    />
-                    <motion.div
-                      animate={{ opacity: [0.55, 0.9, 0.55], scaleY: [0.94, 1.06, 0.94] }}
-                      transition={{ duration: 0.25, repeat: Infinity }}
-                      style={{
-                        position: "absolute",
-                        top: 48,
-                        left: -32,
-                        width: 72,
-                        height: 118,
-                        transformOrigin: "top right",
-                        transform: "rotate(18deg)",
-                        background:
-                          "linear-gradient(180deg, rgba(186,230,253,0.9) 0%, rgba(56,189,248,0.5) 60%, rgba(56,189,248,0) 100%)",
-                        clipPath: "polygon(52% 0%, 82% 0%, 100% 100%, 0% 100%)",
                       }}
                     />
                   </div>
@@ -1176,9 +1356,19 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
                   borderRadius: 15,
                   background: isActive
                     ? "linear-gradient(180deg, #5CE1FF 0%, #0EA5E9 100%)"
-                    : "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)",
-                  border: isActive ? "2.8px solid #0F1F4B" : "2px solid #94A3B8",
-                  boxShadow: isActive ? "0 3px 0 #0F1F4B" : "inset 0 -2px 0 rgba(148,163,184,0.3)",
+                    : shouldHint
+                      ? "linear-gradient(180deg, #FEF08A 0%, #FACC15 100%)"
+                      : "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)",
+                  border: isActive
+                    ? "2.8px solid #0F1F4B"
+                    : shouldHint
+                      ? "3px solid #0F1F4B"
+                      : "2px solid #94A3B8",
+                  boxShadow: shouldHint
+                    ? "0 0 0 4px rgba(250,204,21,0.55), 0 3px 0 #0F1F4B"
+                    : isActive
+                      ? "0 3px 0 #0F1F4B"
+                      : "inset 0 -2px 0 rgba(148,163,184,0.3)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -1246,7 +1436,43 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
           </div>
         )}
 
-        {session.phase === "rinse" && (
+        {session.phase === "rinse" && session.activeTool !== "shower" && (
+          <div
+            style={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+              padding: "8px 14px",
+              borderRadius: 999,
+              background: "linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%)",
+              border: "2.8px solid #0F1F4B",
+              boxShadow: "0 4px 0 #0F1F4B",
+            }}
+          >
+            <motion.img
+              src="./assets/art/toy-shower.png"
+              alt="Shower"
+              draggable={false}
+              animate={{ rotate: [-12, 8, -12], scale: [1, 1.08, 1] }}
+              transition={{ duration: 1.0, repeat: Infinity, ease: "easeInOut" }}
+              style={{ width: 34, height: 34, objectFit: "contain", flexShrink: 0 }}
+            />
+            <span
+              style={{
+                fontFamily: "var(--font-titan)",
+                fontSize: 14,
+                color: "#78350F",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Ketuk shower di kanan dulu ya! 👉
+            </span>
+          </div>
+        )}
+
+        {session.phase === "rinse" && session.activeTool === "shower" && (
           <ToyButton
             variant="cyan"
             size="lg"

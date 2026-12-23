@@ -315,7 +315,7 @@ export function applyBubbleWashScrub(
     return {
       ...state,
       phase: "rinse",
-      activeTool: "shower",
+      activeTool: state.activeTool,
       mudCleanPct: 100,
       foamPct: 100,
       removedGerms: Array.from({ length: BUBBLE_WASH_GERM_COUNT }, (_, i) => i),
@@ -342,7 +342,9 @@ export function applyBubbleWashRinse(
   state: BubbleWashSessionState,
   deltaPct: number
 ): BubbleWashSessionState {
-  if (state.phase !== "rinse" || deltaPct <= 0) return state;
+  if (state.phase !== "rinse" || state.activeTool !== "shower" || deltaPct <= 0) {
+    return state;
+  }
 
   const nextRinse = Math.min(100, state.rinsePct + deltaPct);
   const nextFoam = Math.max(0, 100 - nextRinse);
