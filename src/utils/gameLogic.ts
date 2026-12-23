@@ -386,3 +386,25 @@ export function getNextBathMascot(
   const next = BUBBLE_WASH_ROUNDS.find((round) => !bathedIds.includes(round.id));
   return next ? next.id : null;
 }
+
+export type BathMascotReaction = "none" | "tickle" | "splash" | "blow" | "bonk";
+
+export type BathMascotMood =
+  | "dirty"
+  | "idle"
+  | "tickle"
+  | "splash"
+  | "blow"
+  | "bonk"
+  | "dance";
+
+export function resolveBathMascotMood(opts: {
+  phase: BubbleWashPhase;
+  mudCleanPct: number;
+  reaction: BathMascotReaction;
+}): BathMascotMood {
+  if (opts.phase === "dance") return "dance";
+  if (opts.reaction !== "none") return opts.reaction;
+  if (opts.phase === "scrub" && opts.mudCleanPct < 35) return "dirty";
+  return "idle";
+}

@@ -19,6 +19,7 @@ import {
   isBathGoalComplete,
   markMascotBathed,
   pickHabitatAnimals,
+  resolveBathMascotMood,
   selectBubbleWashTool,
 } from "../src/utils/gameLogic.ts";
 import { DEFAULT_APP_STATE, parseAppState } from "../src/utils/storage.ts";
@@ -271,5 +272,40 @@ describe("bubble-wash BabyBus session engine", () => {
     assert.deepEqual(bathed, ["koko", "lulu"]);
     assert.equal(isBathGoalComplete(bathed), true);
     assert.equal(getNextBathMascot(bathed), null);
+  });
+
+  it("resolves live mascot mood from phase, mud progress, and transient reactions", () => {
+    assert.equal(
+      resolveBathMascotMood({ phase: "scrub", mudCleanPct: 0, reaction: "none" }),
+      "dirty"
+    );
+    assert.equal(
+      resolveBathMascotMood({ phase: "scrub", mudCleanPct: 35, reaction: "none" }),
+      "idle"
+    );
+    assert.equal(
+      resolveBathMascotMood({ phase: "rinse", mudCleanPct: 100, reaction: "none" }),
+      "idle"
+    );
+    assert.equal(
+      resolveBathMascotMood({ phase: "scrub", mudCleanPct: 10, reaction: "tickle" }),
+      "tickle"
+    );
+    assert.equal(
+      resolveBathMascotMood({ phase: "rinse", mudCleanPct: 100, reaction: "splash" }),
+      "splash"
+    );
+    assert.equal(
+      resolveBathMascotMood({ phase: "scrub", mudCleanPct: 10, reaction: "blow" }),
+      "blow"
+    );
+    assert.equal(
+      resolveBathMascotMood({ phase: "rinse", mudCleanPct: 100, reaction: "bonk" }),
+      "bonk"
+    );
+    assert.equal(
+      resolveBathMascotMood({ phase: "dance", mudCleanPct: 100, reaction: "tickle" }),
+      "dance"
+    );
   });
 });

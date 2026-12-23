@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { BathMascotSvg } from "../components/BathMascotSvg";
 import { GamePromptBanner } from "../components/GamePromptBanner";
 import { GameTopBar } from "../components/GameTopBar";
 import { ConfettiBurst, FloatingStarPop } from "../components/JuiceEffects";
@@ -7,9 +8,11 @@ import {
   playBoing,
   playBubblePop,
   playCelebration,
+  playPeekGiggle,
   playPop,
   playSplash,
   playSquishPop,
+  playTickle,
   speakId,
   unlockAudio,
 } from "../utils/audio";
@@ -26,6 +29,7 @@ import {
 import {
   BUBBLE_WASH_ROUNDS,
   BUBBLE_WASH_TARGET_MASCOTS,
+  BathMascotReaction,
   BubbleWashMascotId,
   BubbleWashSessionState,
   BubbleWashTool,
@@ -34,6 +38,7 @@ import {
   createBubbleWashSession,
   getNextBathMascot,
   markMascotBathed,
+  resolveBathMascotMood,
   selectBubbleWashTool,
 } from "../utils/gameLogic";
 import { impactLight, impactMedium } from "../utils/haptics";
@@ -103,9 +108,9 @@ const PointerHandSvg: React.FC<{ rotate?: number }> = ({ rotate = 0 }) => (
   </svg>
 );
 
-function paintOrganicMud(
+function paintSilhouetteMud(
   mudCanvas: HTMLCanvasElement,
-  mascotImage: HTMLImageElement
+  mascotId: BubbleWashMascotId
 ): void {
   const ctx = mudCanvas.getContext("2d");
   if (!ctx) return;
@@ -117,60 +122,59 @@ function paintOrganicMud(
   if (!tctx) return;
 
   const splatters = [
-    [108, 70, 32],
-    [166, 68, 28],
-    [136, 98, 26],
-    [88, 122, 24],
-    [188, 118, 26],
-    [126, 138, 34],
-    [166, 152, 28],
-    [100, 156, 26],
-    [138, 178, 32],
-    [148, 116, 22],
-    [114, 146, 24],
-    [176, 96, 20],
-    [98, 86, 20],
-    [138, 158, 28],
+    [108, 74, 34],
+    [172, 72, 30],
+    [140, 106, 28],
+    [86, 128, 26],
+    [194, 126, 26],
+    [122, 146, 36],
+    [168, 158, 30],
+    [98, 162, 26],
+    [142, 186, 34],
+    [152, 124, 24],
+    [116, 154, 24],
+    [182, 102, 22],
+    [96, 94, 22],
+    [140, 168, 28],
   ];
 
   for (let i = 0; i < splatters.length; i++) {
     const [cx, cy, r] = splatters[i];
     const grad = tctx.createRadialGradient(cx - r * 0.15, cy - r * 0.15, r * 0.1, cx, cy, r);
     if (i % 3 === 0) {
-      grad.addColorStop(0, "rgba(120, 74, 38, 0.9)");
-      grad.addColorStop(0.62, "rgba(138, 90, 48, 0.7)");
+      grad.addColorStop(0, "rgba(120, 74, 38, 0.88)");
+      grad.addColorStop(0.62, "rgba(138, 90, 48, 0.68)");
       grad.addColorStop(1, "rgba(138, 90, 48, 0)");
     } else if (i % 3 === 1) {
-      grad.addColorStop(0, "rgba(154, 108, 62, 0.86)");
-      grad.addColorStop(0.58, "rgba(115, 76, 40, 0.62)");
+      grad.addColorStop(0, "rgba(154, 108, 62, 0.82)");
+      grad.addColorStop(0.58, "rgba(115, 76, 40, 0.58)");
       grad.addColorStop(1, "rgba(115, 76, 40, 0)");
     } else {
-      grad.addColorStop(0, "rgba(105, 86, 66, 0.82)");
-      grad.addColorStop(0.6, "rgba(122, 98, 72, 0.56)");
+      grad.addColorStop(0, "rgba(105, 86, 66, 0.78)");
+      grad.addColorStop(0.6, "rgba(122, 98, 72, 0.52)");
       grad.addColorStop(1, "rgba(122, 98, 72, 0)");
     }
     tctx.fillStyle = grad;
     tctx.beginPath();
     tctx.arc(cx, cy, r, 0, Math.PI * 2);
     tctx.fill();
-
-    for (let d = 0; d < 2; d++) {
-      const ang = i * 2.1 + d * 2.6;
-      const dx = cx + Math.cos(ang) * r * 0.62;
-      const dy = cy + Math.sin(ang) * r * 0.55;
-      tctx.beginPath();
-      tctx.arc(dx, dy, r * 0.28, 0, Math.PI * 2);
-      tctx.fill();
-    }
   }
 
+  // Mask strictly to vector mascot silhouette (scale 280 / 240)
+  const s = MUD_CANVAS_SIZE / 240;
   tctx.globalCompositeOperation = "destination-in";
-  const iw = mascotImage.naturalWidth || MUD_CANVAS_SIZE;
-  const ih = mascotImage.naturalHeight || MUD_CANVAS_SIZE;
-  const scale = Math.min(MUD_CANVAS_SIZE / iw, MUD_CANVAS_SIZE / ih);
-  const dw = iw * scale;
-  const dh = ih * scale;
-  tctx.drawImage(mascotImage, (MUD_CANVAS_SIZE - dw) / 2, (MUD_CANVAS_SIZE - dh) / 2, dw, dh);
+  tctx.fillStyle = "#000000";
+  tctx.beginPath();
+  // Head
+  tctx.ellipse(120 * s, (mascotId === "lulu" ? 102 : 106) * s, (mascotId === "lulu" ? 56 : 60) * s, 52 * s, 0, 0, Math.PI * 2);
+  // Body
+  tctx.ellipse(120 * s, 194 * s, 54 * s, 52 * s, 0, 0, Math.PI * 2);
+  // Lulu floppy ears
+  if (mascotId === "lulu") {
+    tctx.ellipse(44 * s, 102 * s, 30 * s, 38 * s, -0.2, 0, Math.PI * 2);
+    tctx.ellipse(196 * s, 102 * s, 30 * s, 38 * s, 0.2, 0, Math.PI * 2);
+  }
+  tctx.fill();
 
   ctx.clearRect(0, 0, MUD_CANVAS_SIZE, MUD_CANVAS_SIZE);
   ctx.globalCompositeOperation = "source-over";
@@ -325,7 +329,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   );
   const [toolVirtualPos, setToolVirtualPos] = useState<{ x: number; y: number } | null>(null);
   const [isSpraying, setIsSpraying] = useState(false);
-  const [mascotReaction, setMascotReaction] = useState<"idle" | "tickle" | "splash">("idle");
+  const [reaction, setReaction] = useState<BathMascotReaction>("none");
   const [duckFloating, setDuckFloating] = useState(false);
   const [duckBounceKey, setDuckBounceKey] = useState(0);
   const [floatingBubbles, setFloatingBubbles] = useState<FloatingBubble[]>([]);
@@ -341,9 +345,10 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   const lastStrokePosRef = useRef<{ x: number; y: number } | null>(null);
   const lastSplashTsRef = useRef(0);
   const lastScrubTsRef = useRef(0);
+  const lastGiggleTsRef = useRef(0);
   const lastBubbleSpawnTsRef = useRef(0);
   const sweepAngleRef = useRef(0);
-  const tickleTimerRef = useRef<number | null>(null);
+  const reactionTimerRef = useRef<number | null>(null);
   const danceTimerRef = useRef<number | null>(null);
   const rewardedSessionKeyRef = useRef<string | null>(null);
   const bubbleIdRef = useRef(1);
@@ -351,18 +356,21 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   const currentRound =
     BUBBLE_WASH_ROUNDS.find((r) => r.id === session.mascotId) ?? BUBBLE_WASH_ROUNDS[0];
 
-  const triggerTickle = useCallback(() => {
-    setMascotReaction("tickle");
-    if (tickleTimerRef.current !== null) window.clearTimeout(tickleTimerRef.current);
-    tickleTimerRef.current = window.setTimeout(() => {
-      setMascotReaction((prev) => (prev === "tickle" ? "idle" : prev));
-      tickleTimerRef.current = null;
-    }, 320);
-  }, []);
+  const triggerTransientReaction = useCallback(
+    (next: Exclude<BathMascotReaction, "none" | "splash">, durationMs: number) => {
+      setReaction(next);
+      if (reactionTimerRef.current !== null) window.clearTimeout(reactionTimerRef.current);
+      reactionTimerRef.current = window.setTimeout(() => {
+        setReaction((curr) => (curr === next ? "none" : curr));
+        reactionTimerRef.current = null;
+      }, durationMs);
+    },
+    []
+  );
 
   useEffect(() => {
     return () => {
-      if (tickleTimerRef.current !== null) window.clearTimeout(tickleTimerRef.current);
+      if (reactionTimerRef.current !== null) window.clearTimeout(reactionTimerRef.current);
       if (danceTimerRef.current !== null) window.clearTimeout(danceTimerRef.current);
     };
   }, []);
@@ -405,12 +413,12 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     if (session.phase !== "rinse" || session.activeTool !== "shower") {
       sprayRef.current = null;
       setIsSpraying(false);
-      setMascotReaction((prev) => (prev === "splash" ? "idle" : prev));
+      setReaction((prev) => (prev === "splash" ? "none" : prev));
       return;
     }
 
     setIsSpraying(true);
-    setMascotReaction("splash");
+    setReaction("splash");
 
     const intervalId = window.setInterval(() => {
       if (isPointerDownRef.current) return;
@@ -443,25 +451,15 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     };
   }, [session.phase, session.activeTool]);
 
-  // Paint alpha-masked mud when a new bath starts
+  // Paint vector-masked mud instantaneously when a new bath starts
   useEffect(() => {
     if (session.phase !== "scrub" || session.mudCleanPct > 0) return;
 
     clearBathParticleWorld(worldRef.current);
-
-    const img = new Image();
-    img.src = currentRound.image;
-    const drawMud = () => {
-      if (mudCanvasRef.current) {
-        paintOrganicMud(mudCanvasRef.current, img);
-      }
-    };
-    if (img.complete) {
-      drawMud();
-    } else {
-      img.onload = drawMud;
+    if (mudCanvasRef.current) {
+      paintSilhouetteMud(mudCanvasRef.current, session.mascotId);
     }
-  }, [session.mascotId, currentRound]);
+  }, [session.mascotId]);
 
   // Celebrate with Disco Dance upon finishing rinse
   useEffect(() => {
@@ -473,7 +471,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
 
     sprayRef.current = null;
     setIsSpraying(false);
-    setMascotReaction("idle");
+    setReaction("none");
     setToolVirtualPos(null);
 
     const mctx = mudCanvasRef.current?.getContext("2d");
@@ -512,22 +510,24 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
 
   const spawnWandBubbles = useCallback(() => {
     const hues = [
-      "rgba(186,230,253,0.72)",
-      "rgba(252,231,243,0.72)",
-      "rgba(254,240,138,0.68)",
-      "rgba(221,214,254,0.72)",
+      "rgba(186,230,253,0.78)",
+      "rgba(252,231,243,0.78)",
+      "rgba(254,240,138,0.74)",
+      "rgba(221,214,254,0.78)",
     ];
     const fresh: FloatingBubble[] = Array.from({ length: 8 }, (_, i) => ({
       id: bubbleIdRef.current++,
-      xPct: 14 + Math.random() * 64,
-      yPct: 40 + Math.random() * 24,
-      size: 28 + Math.random() * 22,
+      xPct: 38 + Math.random() * 24,
+      yPct: 48 + Math.random() * 10,
+      size: 26 + Math.random() * 24,
       hue: hues[i % hues.length],
     }));
     setFloatingBubbles((prev) => [...prev.slice(-10), ...fresh]);
+    triggerTransientReaction("blow", 1100);
     playBubblePop(1);
+    playPeekGiggle();
     void impactLight();
-  }, []);
+  }, [triggerTransientReaction]);
 
   const popFloatingBubble = (id: number) => {
     unlockAudio();
@@ -551,6 +551,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
       playBoing();
       setDuckFloating(true);
       setDuckBounceKey((k) => k + 1);
+      triggerTransientReaction("bonk", 700);
     } else if (tool === "shower") {
       setToolVirtualPos({ x: 244, y: 260 });
     } else {
@@ -580,6 +581,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
         void impactLight();
         setDuckFloating(true);
         setDuckBounceKey((k) => k + 1);
+        triggerTransientReaction("bonk", 700);
       }
       return;
     }
@@ -598,8 +600,17 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
         vy <= MASCOT_BOX.top + MASCOT_BOX.height + 10;
 
       if (nearMascot) {
-        triggerTickle();
+        triggerTransientReaction("tickle", 340);
         spawnFoamPuffs(worldRef.current, vx, vy, 4, DEFAULT_FACE_GUARD);
+
+        if (now - lastGiggleTsRef.current > 980) {
+          lastGiggleTsRef.current = now;
+          if (Math.random() > 0.45) {
+            playTickle();
+          } else {
+            playPeekGiggle();
+          }
+        }
 
         if (now - lastBubbleSpawnTsRef.current > 400) {
           lastBubbleSpawnTsRef.current = now;
@@ -657,7 +668,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     if (session.activeTool === "shower") {
       sprayRef.current = { x: vx, y: vy, active: true };
       setIsSpraying(true);
-      setMascotReaction("splash");
+      setReaction("splash");
 
       if (session.phase === "rinse") {
         if (mudCanvasRef.current) {
@@ -691,32 +702,36 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
             ? `Main bebek bareng ${currentRound.name}!`
             : `Gosok busa di badan ${currentRound.name}!`;
 
+  const mascotMood = resolveBathMascotMood({
+    phase: session.phase,
+    mudCleanPct: session.mudCleanPct,
+    reaction: isSpraying && session.phase === "rinse" ? "splash" : reaction,
+  });
+
   const mascotAnimate =
     session.phase === "dance"
-      ? { y: [0, -26, 0, -14, 0], rotate: [-10, 10, -10, 10, 0], scale: [1, 1.12, 1.04, 1.1, 1] }
-      : mascotReaction === "tickle"
-        ? { scaleX: [1, 1.07, 0.94, 1], scaleY: [1, 0.93, 1.06, 1], rotate: [-5, 5, -3, 0] }
-        : mascotReaction === "splash"
-          ? { y: [0, -5, 0], scale: [1, 1.03, 0.98, 1], rotate: [-2, 2, -2] }
-          : { y: [0, -2.5, 0] };
+      ? { y: [0, -22, 0, -12, 0], rotate: [-6, 6, -6, 6, 0], scale: [1, 1.09, 1.02, 1.07, 1] }
+      : mascotMood === "tickle"
+        ? { scaleX: [1, 1.05, 0.96, 1], scaleY: [1, 0.95, 1.04, 1] }
+        : mascotMood === "splash"
+          ? { y: [0, -3, 0] }
+          : { y: [0, -2, 0] };
 
   const mascotTransition =
     session.phase === "dance"
-      ? { duration: 1.05, repeat: Infinity, ease: "easeInOut" as const }
-      : mascotReaction === "tickle"
+      ? { duration: 1.0, repeat: Infinity, ease: "easeInOut" as const }
+      : mascotMood === "tickle"
         ? { duration: 0.34, ease: "easeInOut" as const }
-        : mascotReaction === "splash"
+        : mascotMood === "splash"
           ? { duration: 0.45, repeat: Infinity, ease: "easeInOut" as const }
           : { duration: 2.3, repeat: Infinity, ease: "easeInOut" as const };
 
   const mascotFilter =
     session.phase === "dance"
-      ? "drop-shadow(0 0 22px rgba(254,240,138,0.95))"
-      : mascotReaction === "tickle"
-        ? "drop-shadow(0 0 10px rgba(251,182,206,0.75))"
-        : mascotReaction === "splash"
-          ? "brightness(1.06) drop-shadow(0 0 12px rgba(125,211,252,0.85))"
-          : undefined;
+      ? "drop-shadow(0 0 20px rgba(254,240,138,0.92))"
+      : mascotMood === "splash"
+        ? "drop-shadow(0 0 12px rgba(125,211,252,0.75))"
+        : undefined;
 
   const showScrubGhostHand =
     session.phase === "scrub" &&
@@ -885,22 +900,20 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
               pointerEvents: "none",
             }}
           >
-            <motion.img
+            <motion.div
               key={currentRound.id}
-              src={currentRound.image}
-              alt={currentRound.name}
-              draggable={false}
               animate={mascotAnimate}
               transition={mascotTransition}
               style={{
                 width: "100%",
                 height: "100%",
-                objectFit: "contain",
                 position: "relative",
                 zIndex: 4,
                 filter: mascotFilter,
               }}
-            />
+            >
+              <BathMascotSvg mascotId={session.mascotId} mood={mascotMood} />
+            </motion.div>
 
             <canvas
               ref={mudCanvasRef}
@@ -916,44 +929,51 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
               }}
             />
 
-            {session.phase === "scrub" &&
-              GERM_POSITIONS.map((gp, idx) => {
-                if (session.removedGerms.includes(idx)) return null;
-                return (
-                  <motion.img
-                    key={`germ-${idx}`}
-                    src="./assets/art/toy-germ.png"
-                    alt="Kuman"
-                    draggable={false}
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{
-                      scale: [1, 1.08, 1],
-                      rotate: [gp.rot - 8, gp.rot + 8, gp.rot - 8],
-                      opacity: 1,
-                    }}
-                    exit={{ scale: 0, rotate: 180, opacity: 0 }}
-                    transition={{
-                      duration: 1.5,
-                      delay: idx * 0.15,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                    style={{
-                      position: "absolute",
-                      left: `${gp.x}%`,
-                      top: `${gp.y}%`,
-                      width: 38,
-                      height: 38,
-                      marginLeft: -19,
-                      marginTop: -19,
-                      objectFit: "contain",
-                      zIndex: 10,
-                      filter: "drop-shadow(0 3px 4px rgba(15,31,75,0.28))",
-                      pointerEvents: "none",
-                    }}
-                  />
-                );
-              })}
+            <AnimatePresence>
+              {session.phase === "scrub" &&
+                GERM_POSITIONS.map((gp, idx) => {
+                  if (session.removedGerms.includes(idx)) return null;
+                  return (
+                    <motion.img
+                      key={`germ-${idx}`}
+                      src="./assets/art/toy-germ.png"
+                      alt="Kuman"
+                      draggable={false}
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{
+                        scale: [1, 1.08, 1],
+                        rotate: [gp.rot - 8, gp.rot + 8, gp.rot - 8],
+                        opacity: 1,
+                      }}
+                      exit={{
+                        scale: [1, 1.38, 0.2],
+                        x: idx % 2 === 0 ? -130 : 130,
+                        y: -145,
+                        rotate: idx % 2 === 0 ? -520 : 520,
+                        opacity: 0,
+                        transition: { duration: 0.52, ease: "easeOut" },
+                      }}
+                      transition={{
+                        scale: { duration: 1.5, delay: idx * 0.15, repeat: Infinity, ease: "easeInOut" },
+                        rotate: { duration: 1.5, delay: idx * 0.15, repeat: Infinity, ease: "easeInOut" },
+                      }}
+                      style={{
+                        position: "absolute",
+                        left: `${gp.x}%`,
+                        top: `${gp.y}%`,
+                        width: 38,
+                        height: 38,
+                        marginLeft: -19,
+                        marginTop: -19,
+                        objectFit: "contain",
+                        zIndex: 10,
+                        filter: "drop-shadow(0 3px 4px rgba(15,31,75,0.28))",
+                        pointerEvents: "none",
+                      }}
+                    />
+                  );
+                })}
+            </AnimatePresence>
 
             <AnimatePresence>
               {duckFloating && session.phase !== "dance" && (
@@ -962,12 +982,17 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
                   src="./assets/art/toy-duck.png"
                   alt="Bebek Karet"
                   draggable={false}
-                  initial={{ y: -80, x: 40, scale: 0.4, rotate: 20 }}
-                  animate={{ y: [0, -14, 0, -6, 0], x: 0, scale: 1, rotate: [0, -8, 5, 0] }}
-                  transition={{ duration: 0.8 }}
+                  initial={{ y: -155, x: -46, scale: 0.8, rotate: -18 }}
+                  animate={{
+                    y: [-155, -24, -68, 12],
+                    x: [-46, -42, -16, 18],
+                    scale: [0.85, 1.1, 0.96, 1],
+                    rotate: [-18, 18, -12, 0],
+                  }}
+                  transition={{ duration: 0.82, ease: "easeOut" }}
                   style={{
                     position: "absolute",
-                    right: -24,
+                    right: -20,
                     bottom: 24,
                     width: 58,
                     height: 58,
