@@ -1,12 +1,36 @@
 export interface FoamPuff {
   x: number;
   y: number;
+  z: number;
   r: number;
   targetR: number;
   phase: number;
+  seed: number;
   tint: "white" | "blue" | "pink";
   hasGlossBubble: boolean;
   washing: boolean;
+}
+
+export interface FoamLobeSpec {
+  x: number;
+  y: number;
+  z: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  tint: FoamPuff["tint"];
+}
+
+export interface FoamBubbleSpec {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+}
+
+export interface FoamClusterSpecs {
+  lobes: FoamLobeSpec[];
+  bubble: FoamBubbleSpec | null;
 }
 
 export type WaterParticleKind = "jet" | "splash" | "ripple";
@@ -55,6 +79,13 @@ export const DEFAULT_FACE_GUARD: FaceGuardOval = {
   ry: 25,
 };
 
+export const MASCOT_FOAM_BOUNDS: FaceGuardOval = {
+  cx: 189,
+  cy: 368,
+  rx: 72,
+  ry: 74,
+};
+
 export function createBathParticleWorld(): BathParticleWorld {
   return {
     puffs: [],
@@ -68,6 +99,24 @@ export function clearBathParticleWorld(world: BathParticleWorld): void {
   world.puffs.length = 0;
   world.water.length = 0;
   world.time = 0;
+}
+
+function clampToBounds(
+  x: number,
+  y: number,
+  bounds: FaceGuardOval
+): { x: number; y: number } {
+  const dx = x - bounds.cx;
+  const dy = y - bounds.cy;
+  const nx = dx / bounds.rx;
+  const ny = dy / bounds.ry;
+  const distSq = nx * nx + ny * ny;
+  if (distSq <= 1) return { x, y };
+  const scale = 1 / Math.sqrt(distSq);
+  return {
+    x: bounds.cx + dx * scale,
+    y: bounds.cy + dy * scale,
+  };
 }
 
 function deflectFromFace(
@@ -94,30 +143,94 @@ function deflectFromFace(
   };
 }
 
+export function buildFoamClusterSpecs(
+  puff: FoamPuff,
+  time: number
+): FoamClusterSpecs {
+  const breathe = 1 + Math.sin(time * 2.8 + puff.phase) * 0.045;
+  const r = puff.r * breathe;
+  const s = puff.seed;
+  const baseAng = (s * 2.399963) % (Math.PI * 2);
+
+  const lobes: FoamLobeSpec[] = [
+    {
+      x: puff.x,
+      y: puff.y,
+      z: puff.z,
+      rx: r * 1.08,
+      ry: r * 0.96,
+      rz: r * 0.86,
+      tint: puff.tint,
+    },
+  ];
+
+  // 2-3 clinging smaller satellite suds for lush organic 3D pillowiness
+  const satCount = 2 + (s % 2);
+  for (let i = 0; i < satCount; i++) {
+    const ang = baseAng + (i * Math.PI * 2) / satCount + ((s + i) % 5) * 0.11;
+    const dist = r * (0.58 + ((s + i * 3) % 4) * 0.08);
+    const satScale = 0.44 + ((s * 3 + i * 5) % 4) * 0.07;
+    const sr = r * satScale;
+    const satTint: FoamPuff["tint"] =
+      (s + i) % 5 === 0 ? "blue" : (s + i) % 7 === 0 ? "pink" : "white";
+    lobes.push({
+      x: puff.x + Math.cos(ang) * dist,
+      y: puff.y + Math.sin(ang) * dist * 0.88,
+      z: puff.z + 2 + i * 2.2,
+      rx: sr * 1.04,
+      ry: sr * 0.98,
+      rz: sr * 0.9,
+      tint: satTint,
+    });
+  }
+
+  const bubble: FoamBubbleSpec | null =
+    puff.hasGlossBubble && puff.r > 5
+      ? {
+          x: puff.x + Math.cos(baseAng + 0.9) * r * 0.42,
+          y:
+            puff.y +
+            Math.sin(baseAng + 0.9) * r * 0.34 +
+            Math.sin(time * 3.4 + puff.phase) * 0.8,
+          z: puff.z + r * 0.72 + 4,
+          r: r * 0.34,
+        }
+      : null;
+
+  return { lobes, bubble };
+}
+
 export function spawnFoamPuffs(
   world: BathParticleWorld,
   x: number,
   y: number,
   count = 4,
-  face: FaceGuardOval = DEFAULT_FACE_GUARD
+  face: FaceGuardOval = DEFAULT_FACE_GUARD,
+  bounds: FaceGuardOval = MASCOT_FOAM_BOUNDS
 ): void {
   const tints: ReadonlyArray<FoamPuff["tint"]> = ["white", "white", "blue", "pink"];
   for (let i = 0; i < count; i++) {
     const jitterAng = Math.random() * Math.PI * 2;
-    const jitterDist = 4 + Math.random() * 20;
+    const jitterDist = 3 + Math.random() * 14;
     const rawX = x + Math.cos(jitterAng) * jitterDist;
     const rawY = y + Math.sin(jitterAng) * jitterDist;
-    const pos = deflectFromFace(rawX, rawY, face);
 
-    const targetR = 11 + Math.random() * 14;
+    const clampedInitial = clampToBounds(rawX, rawY, bounds);
+    const deflected = deflectFromFace(clampedInitial.x, clampedInitial.y, face);
+    const pos = clampToBounds(deflected.x, deflected.y, bounds);
+
+    const targetR = 9 + Math.random() * 9;
+    const seed = world.nextId;
     const puff: FoamPuff = {
       x: Math.max(20, Math.min(BATH_STAGE_W - 20, pos.x)),
-      y: Math.max(120, Math.min(BATH_WATERLINE_Y + 6, pos.y)),
+      y: Math.max(120, Math.min(BATH_WATERLINE_Y + 4, pos.y)),
+      z: 6 + ((seed * 7) % 24),
       r: targetR * 0.28,
       targetR,
       phase: Math.random() * Math.PI * 2,
-      tint: tints[(world.nextId + i) % tints.length],
-      hasGlossBubble: (world.nextId + i) % 3 === 0,
+      seed,
+      tint: tints[(seed + i) % tints.length],
+      hasGlossBubble: (seed + i) % 3 === 0,
       washing: false,
     };
 

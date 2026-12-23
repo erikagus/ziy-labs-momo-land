@@ -2,7 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_FACE_GUARD,
+  MASCOT_FOAM_BOUNDS,
   MAX_FOAM_PUFFS,
+  buildFoamClusterSpecs,
   clearBathParticleWorld,
   createBathParticleWorld,
   spawnFoamPuffs,
@@ -72,5 +74,63 @@ describe("bathParticles physics engine", () => {
 
     clearBathParticleWorld(world);
     assert.equal(world.puffs.length, 0);
+  });
+
+  it("clamps foam puffs inside mascot silhouette bounds with volumetric z depth", () => {
+    const world = createBathParticleWorld();
+    // Try spawning far outside mascot (over the rubber duck / empty tub air)
+    spawnFoamPuffs(world, 40, 370, 10, DEFAULT_FACE_GUARD, MASCOT_FOAM_BOUNDS);
+    assert.equal(world.puffs.length, 10);
+
+    for (const p of world.puffs) {
+      assert.ok(Number.isFinite(p.z) && p.z >= 4 && p.z <= 36, `invalid foam z=${p.z}`);
+      const bnx = (p.x - MASCOT_FOAM_BOUNDS.cx) / MASCOT_FOAM_BOUNDS.rx;
+      const bny = (p.y - MASCOT_FOAM_BOUNDS.cy) / MASCOT_FOAM_BOUNDS.ry;
+      assert.ok(
+        bnx * bnx + bny * bny <= 1.08,
+        `puff (${p.x}, ${p.y}) escaped MASCOT_FOAM_BOUNDS`
+      );
+      const fnx = (p.x - DEFAULT_FACE_GUARD.cx) / DEFAULT_FACE_GUARD.rx;
+      const fny = (p.y - DEFAULT_FACE_GUARD.cy) / DEFAULT_FACE_GUARD.ry;
+      assert.ok(
+        fnx * fnx + fny * fny >= 0.95,
+        `puff (${p.x}, ${p.y}) encroached on DEFAULT_FACE_GUARD`
+      );
+    }
+  });
+
+  it("builds deterministic multi-lobe 3D foam clusters with optional iridescent bubble", () => {
+    const world = createBathParticleWorld();
+    spawnFoamPuffs(world, 189, 315, 6, DEFAULT_FACE_GUARD, MASCOT_FOAM_BOUNDS);
+
+    const puff = world.puffs.find((p) => p.hasGlossBubble) ?? world.puffs[0];
+    puff.r = 12;
+    puff.hasGlossBubble = true;
+
+    const cluster = buildFoamClusterSpecs(puff, 1.25);
+    assert.ok(
+      cluster.lobes.length >= 3 && cluster.lobes.length <= 4,
+      `expected 3..4 lobes, got ${cluster.lobes.length}`
+    );
+    for (const lobe of cluster.lobes) {
+      assert.ok(
+        Number.isFinite(lobe.x) &&
+          Number.isFinite(lobe.y) &&
+          Number.isFinite(lobe.z) &&
+          lobe.rx > 0 &&
+          lobe.ry > 0 &&
+          lobe.rz > 0
+      );
+    }
+    assert.ok(cluster.bubble !== null, "expected iridescent bubble when hasGlossBubble && r > 5");
+    assert.ok(cluster.bubble.r > 0 && cluster.bubble.z > cluster.lobes[0].z);
+
+    // Deterministic output for same puff & time
+    const repeat = buildFoamClusterSpecs(puff, 1.25);
+    assert.deepEqual(repeat, cluster);
+
+    // Tiny melting puffs omit the glossy satellite bubble
+    puff.r = 4;
+    assert.equal(buildFoamClusterSpecs(puff, 1.25).bubble, null);
   });
 });

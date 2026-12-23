@@ -20,11 +20,16 @@ import {
   BATH_STAGE_W,
   BathParticleWorld,
   DEFAULT_FACE_GUARD,
+  MASCOT_FOAM_BOUNDS,
   clearBathParticleWorld,
   createBathParticleWorld,
   spawnFoamPuffs,
   stepBathParticles,
 } from "../utils/bathParticles";
+import {
+  BathThreeRenderer,
+  createBathThreeRenderer,
+} from "../utils/bathThreeScene";
 import {
   BUBBLE_WASH_ROUNDS,
   BUBBLE_WASH_TARGET_MASCOTS,
@@ -195,121 +200,49 @@ function eraseCanvasSoft(canvas: HTMLCanvasElement, x: number, y: number, radius
   ctx.restore();
 }
 
-function renderBathWorld(ctx: CanvasRenderingContext2D, world: BathParticleWorld): void {
+function renderBathFallback2D(ctx: CanvasRenderingContext2D, world: BathParticleWorld): void {
   ctx.clearRect(0, 0, BATH_STAGE_W, BATH_STAGE_H);
 
-  // 1. Expanding translucent tub waterline ripples
+  // Soft outlineless radial fallback only for non-WebGL devices
   for (const w of world.water) {
     if (w.kind !== "ripple") continue;
     const t = w.life / w.maxLife;
-    const alpha = Math.max(0, (1 - t) * 0.78);
+    const alpha = Math.max(0, (1 - t) * 0.55);
     ctx.save();
     ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-    ctx.lineWidth = 2.4 * (1 - t * 0.5);
+    ctx.lineWidth = 2 * (1 - t * 0.5);
     ctx.beginPath();
     ctx.ellipse(w.x, w.y, w.r, w.r * 0.28, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
-  // 2. Lush BabyBus Pure-White Cloud Soap Puffs (unclipped, glossy, rim-shaded)
   for (const p of world.puffs) {
     if (p.r < 1.5) continue;
-    const breathe = 1 + Math.sin(world.time * 3.1 + p.phase) * 0.04;
-    const r = p.r * breathe;
-
-    ctx.save();
-    ctx.fillStyle =
-      p.tint === "blue"
-        ? "#CBEFFE"
-        : p.tint === "pink"
-          ? "#FDE4F2"
-          : "#DDF3FE";
-    ctx.beginPath();
-    ctx.arc(p.x, p.y + r * 0.08, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, r * 0.94, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = "rgba(186, 230, 253, 0.8)";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y + r * 0.02, r * 0.98, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
-    ctx.beginPath();
-    ctx.ellipse(
-      p.x - r * 0.3,
-      p.y - r * 0.3,
-      Math.max(1.5, r * 0.28),
-      Math.max(1.2, r * 0.16),
-      -0.55,
-      0,
-      Math.PI * 2
+    const grad = ctx.createRadialGradient(
+      p.x - p.r * 0.28,
+      p.y - p.r * 0.28,
+      p.r * 0.1,
+      p.x,
+      p.y,
+      p.r
     );
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+    grad.addColorStop(0.68, "rgba(240, 249, 255, 0.92)");
+    grad.addColorStop(1, "rgba(219, 234, 254, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2);
     ctx.fill();
-
-    if (p.hasGlossBubble && r > 8) {
-      const bx = p.x + r * 0.36;
-      const by = p.y - r * 0.24;
-      const br = r * 0.32;
-      ctx.fillStyle = "rgba(186, 230, 253, 0.42)";
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(bx, by, br, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
-      ctx.beginPath();
-      ctx.arc(bx - br * 0.32, by - br * 0.32, br * 0.24, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
   }
 
-  // 3. Glossy Parabolic Multi-Jet Water Streams & Bouncing Splash Droplets
   for (const w of world.water) {
     if (w.kind === "ripple") continue;
-    const t = w.life / w.maxLife;
-    const alpha = Math.max(0, 1 - t * 0.65);
-
-    ctx.save();
-    if (w.kind === "jet") {
-      const ang = Math.atan2(w.vy, w.vx);
-      const streakLen = Math.min(26, Math.hypot(w.vx, w.vy) * 0.068);
-      ctx.translate(w.x, w.y);
-      ctx.rotate(ang);
-
-      ctx.strokeStyle = `rgba(56, 189, 248, ${(alpha * 0.88).toFixed(3)})`;
-      ctx.lineWidth = w.r * 1.45;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(-streakLen, 0);
-      ctx.lineTo(0, 0);
-      ctx.stroke();
-
-      ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.92).toFixed(3)})`;
-      ctx.lineWidth = w.r * 0.72;
-      ctx.beginPath();
-      ctx.moveTo(-streakLen * 0.82, 0);
-      ctx.lineTo(-1, 0);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = `rgba(224, 242, 254, ${(alpha * 0.95).toFixed(3)})`;
-      ctx.strokeStyle = `rgba(56, 189, 248, ${(alpha * 0.75).toFixed(3)})`;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
+    const alpha = Math.max(0, (1 - (w.life / w.maxLife) * 0.65) * 0.78);
+    ctx.fillStyle = `rgba(186, 230, 253, ${alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -336,6 +269,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const mudCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fxCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const threeRef = useRef<BathThreeRenderer | null>(null);
   const worldRef = useRef<BathParticleWorld>(createBathParticleWorld());
   const sprayRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
   const isPointerDownRef = useRef(false);
@@ -376,6 +310,20 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     };
   }, []);
 
+  // Initialize Three.js WebGL 3D foam/water renderer once per mount (zero context churn!)
+  useEffect(() => {
+    const canvas = fxCanvasRef.current;
+    if (!canvas) return;
+
+    const renderer = createBathThreeRenderer(canvas);
+    threeRef.current = renderer;
+
+    return () => {
+      renderer?.dispose();
+      threeRef.current = null;
+    };
+  }, []);
+
   // 60fps Full-Stage Physics & Rendering Loop
   useEffect(() => {
     if (session.phase === "dance") return;
@@ -389,14 +337,18 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
 
       stepBathParticles(worldRef.current, dt, sprayRef.current);
 
-      const canvas = fxCanvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.save();
-          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-          renderBathWorld(ctx, worldRef.current);
-          ctx.restore();
+      if (threeRef.current) {
+        threeRef.current.render(worldRef.current);
+      } else {
+        const canvas = fxCanvasRef.current;
+        if (canvas) {
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.save();
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            renderBathFallback2D(ctx, worldRef.current);
+            ctx.restore();
+          }
         }
       }
 
@@ -486,8 +438,12 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
     const mctx = mudCanvasRef.current?.getContext("2d");
     mctx?.clearRect(0, 0, MUD_CANVAS_SIZE, MUD_CANVAS_SIZE);
     clearBathParticleWorld(worldRef.current);
-    const fxCtx = fxCanvasRef.current?.getContext("2d");
-    fxCtx?.clearRect(0, 0, BATH_STAGE_W * DPR, BATH_STAGE_H * DPR);
+    if (threeRef.current) {
+      threeRef.current.render(worldRef.current);
+    } else {
+      const fxCtx = fxCanvasRef.current?.getContext("2d");
+      fxCtx?.clearRect(0, 0, BATH_STAGE_W * DPR, BATH_STAGE_H * DPR);
+    }
 
     onAddStars(1);
     setConfettiKey((k) => k + 1);
@@ -603,14 +559,14 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
 
     if (session.activeTool === "sponge") {
       const nearMascot =
-        vx >= MASCOT_BOX.left - 24 &&
-        vx <= MASCOT_BOX.left + MASCOT_BOX.width + 24 &&
-        vy >= MASCOT_BOX.top - 24 &&
-        vy <= MASCOT_BOX.top + MASCOT_BOX.height + 10;
+        vx >= MASCOT_BOX.left - 8 &&
+        vx <= MASCOT_BOX.left + MASCOT_BOX.width + 8 &&
+        vy >= MASCOT_BOX.top - 8 &&
+        vy <= MASCOT_BOX.top + MASCOT_BOX.height + 6;
 
       if (nearMascot) {
         triggerTransientReaction("tickle", 340);
-        spawnFoamPuffs(worldRef.current, vx, vy, 4, DEFAULT_FACE_GUARD);
+        spawnFoamPuffs(worldRef.current, vx, vy, 4, DEFAULT_FACE_GUARD, MASCOT_FOAM_BOUNDS);
 
         if (now - lastGiggleTsRef.current > 980) {
           lastGiggleTsRef.current = now;
@@ -643,7 +599,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
         if (mudCanvasRef.current && session.phase === "scrub") {
           const mx = ((vx - MASCOT_BOX.left) / MASCOT_BOX.width) * MUD_CANVAS_SIZE;
           const my = ((vy - MASCOT_BOX.top) / MASCOT_BOX.height) * MUD_CANVAS_SIZE;
-          eraseCanvasSoft(mudCanvasRef.current, mx, my, 36);
+          eraseCanvasSoft(mudCanvasRef.current, mx, my, 44);
         }
 
         if (session.phase === "scrub") {
@@ -683,7 +639,7 @@ export const BubbleWashGame: React.FC<BubbleWashGameProps> = ({
         if (mudCanvasRef.current) {
           const mx = ((vx - 28 - MASCOT_BOX.left) / MASCOT_BOX.width) * MUD_CANVAS_SIZE;
           const my = ((vy + 82 - MASCOT_BOX.top) / MASCOT_BOX.height) * MUD_CANVAS_SIZE;
-          eraseCanvasSoft(mudCanvasRef.current, mx, my, 42);
+          eraseCanvasSoft(mudCanvasRef.current, mx, my, 48);
         }
         if (now - lastSplashTsRef.current > 170) {
           playSplash();
